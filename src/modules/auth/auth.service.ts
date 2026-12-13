@@ -1,8 +1,9 @@
 import { Prisma } from '../../generated/prisma/client.js';
 import { HttpError } from '../../lib/http-error.js';
-import { hashPassword } from '../../lib/password.js';
+import { signToken } from '../../lib/jwt.js';
+import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
-import type { RegisterInput } from './auth.schemas.js';
+import type { LoginInput, RegisterInput } from './auth.schemas.js';
 
 export async function registerUser(input: RegisterInput) {
   const passwordHash = await hashPassword(input.password);
@@ -33,4 +34,32 @@ export async function registerUser(input: RegisterInput) {
     }
     throw err;
   }
+}
+
+export async function loginUser(input: LoginInput) {
+  const user = await prisma.user.findUnique({
+    where: { email: input.email },
+  });
+
+  const passwordOk = user
+    ? await verifyPassword(user.passwordHash, input.password)
+    : false;
+
+  if (!user || !passwordOk) {
+    throw new HttpError(401, 'Invalid email or password');
+  }
+
+  const token = await signToken({ userId: user.id, role: user.role });
+
+  return {
+    token,
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+      role: user.role,
+      createdAt: user.createdAt,
+    },
+  };
 }
