@@ -1,15 +1,20 @@
 import type { Request, Response } from 'express';
 
 import { HttpError } from '../../lib/http-error.js';
+import type {
+  CreateListingInput,
+  UpdateListingInput,
+} from './listings.schemas.js';
 import {
-  type CreateListingInput,
   listingParamsSchema,
   listListingsQuerySchema,
 } from './listings.schemas.js';
 import {
   createListing,
+  deleteListing,
   getListingById,
   listListings,
+  updateListing,
 } from './listings.service.js';
 
 export async function create(req: Request, res: Response) {
@@ -34,4 +39,28 @@ export async function list(req: Request, res: Response) {
   const query = listListingsQuerySchema.parse(req.query);
   const result = await listListings(query);
   res.json(result);
+}
+
+export async function update(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const { id } = listingParamsSchema.parse(req.params);
+  const listing = await updateListing(
+    id,
+    req.user,
+    req.body as UpdateListingInput,
+  );
+  res.json({ listing });
+}
+
+export async function remove(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const { id } = listingParamsSchema.parse(req.params);
+  await deleteListing(id, req.user);
+  res.status(204).send();
 }
