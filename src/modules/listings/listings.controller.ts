@@ -4,8 +4,13 @@ import { HttpError } from '../../lib/http-error.js';
 import {
   type CreateListingInput,
   listingParamsSchema,
+  listListingsQuerySchema,
 } from './listings.schemas.js';
-import { createListing, getListingById } from './listings.service.js';
+import {
+  createListing,
+  getListingById,
+  listListings,
+} from './listings.service.js';
 
 export async function create(req: Request, res: Response) {
   if (!req.user) {
@@ -23,4 +28,10 @@ export async function getOne(req: Request, res: Response) {
   const { id } = listingParamsSchema.parse(req.params);
   const listing = await getListingById(id);
   res.json({ listing });
+}
+
+export async function list(req: Request, res: Response) {
+  const query = listListingsQuerySchema.parse(req.query);
+  const result = await listListings(query);
+  res.json(result);
 }
