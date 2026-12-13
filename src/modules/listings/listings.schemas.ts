@@ -33,3 +33,23 @@ export type CreateListingInput = z.infer<typeof createListingSchema>;
 export const listingParamsSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
+
+export const listListingsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  brand: z.string().trim().min(1).optional(),
+  model: z.string().trim().min(1).optional(),
+  city: z.string().trim().min(1).optional(),
+  minPrice: z.coerce.number().int().min(0).optional(),
+  maxPrice: z.coerce.number().int().min(0).optional(),
+  minYear: z.coerce.number().int().optional(),
+  maxYear: z.coerce.number().int().optional(),
+  fuelType: z.enum(FuelType).optional(),
+  transmission: z.enum(Transmission).optional(),
+  bodyType: z.enum(BodyType).optional(),
+  sort: z
+    .enum(['newest', 'price_asc', 'price_desc', 'year_desc', 'mileage_asc'])
+    .default('newest'),
+});
+
+export type ListListingsQuery = z.infer<typeof listListingsQuerySchema>;
