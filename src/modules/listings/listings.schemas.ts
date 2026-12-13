@@ -4,6 +4,7 @@ import {
   BodyType,
   Currency,
   FuelType,
+  ListingStatus,
   Transmission,
 } from '../../generated/prisma/client.js';
 
@@ -51,5 +52,19 @@ export const listListingsQuerySchema = z.object({
     .enum(['newest', 'price_asc', 'price_desc', 'year_desc', 'mileage_asc'])
     .default('newest'),
 });
+
+export const updateListingSchema = createListingSchema
+  .omit({ currency: true })
+  .partial()
+  .extend({
+    currency: z.enum(Currency).optional(),
+    status: z.enum(ListingStatus).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field is required',
+    path: ['body'],
+  });
+
+export type UpdateListingInput = z.infer<typeof updateListingSchema>;
 
 export type ListListingsQuery = z.infer<typeof listListingsQuerySchema>;
