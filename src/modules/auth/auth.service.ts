@@ -63,3 +63,23 @@ export async function loginUser(input: LoginInput) {
     },
   };
 }
+
+export async function getCurrentUser(userId: number) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      phone: true,
+      role: true,
+      createdAt: true,
+    },
+  });
+
+  if (!user) {
+    throw new HttpError(401, 'User no longer exists');
+  }
+
+  return user;
+}
