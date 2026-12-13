@@ -8,3 +8,10 @@ app.use(express.json()); // дозволяє читати JSON з тіла за�
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
+
+app.get("/api/v1/ping", (_req, res) => {
+  res.json({
+    message: "pong",
+    time: new Date().toISOString()
+  });
+});
