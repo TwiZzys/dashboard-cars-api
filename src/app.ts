@@ -1,5 +1,7 @@
 import express from 'express';
 
+import { errorHandler } from './middleware/error-handler.js';
+
 export const app = express();
 
 app.disable('x-powered-by');
@@ -15,3 +17,5 @@ app.get('/api/v1/ping', (_req, res) => {
     time: new Date().toISOString(),
   });
 });
+
+app.use(errorHandler);
