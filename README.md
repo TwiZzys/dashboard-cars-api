@@ -8,6 +8,7 @@ Backend для сервісу оголошень про продаж авто.
 - Express
 - TypeScript
 - PostgreSQL (в Docker)
+- Prisma 7 (ORM і міграції)
 - Zod (валідація)
 - Biome (лінтер і форматер)
 - Yarn
@@ -24,6 +25,8 @@ Backend для сервісу оголошень про продаж авто.
 yarn install
 cp .env.example .env
 docker compose up -d
+yarn prisma migrate dev
+yarn prisma generate
 yarn dev
 ```
 
@@ -35,12 +38,12 @@ yarn dev
 
 Шаблон лежить у `.env.example`. Скопіюй його в `.env` і за потреби зміни значення. Змінні перевіряються при старті через Zod: якщо значення некоректне, сервер не запуститься й покаже причину.
 
-| Змінна              | Опис                                                         | За замовчуванням |
-| ------------------- | ------------------------------------------------------------ | ---------------- |
-| `NODE_ENV`          | режим: `development`, `production` або `test`                | `development`    |
-| `PORT`              | порт, на якому запускається сервер                           | `3000`           |
-| `DATABASE_URL`      | рядок підключення до PostgreSQL (обов'язкова)                | немає            |
-| `POSTGRES_PASSWORD` | пароль бази, його читає лише Docker Compose (обов'язкова)    | немає            |
+| Змінна              | Опис                                                      | За замовчуванням |
+| ------------------- | --------------------------------------------------------- | ---------------- |
+| `NODE_ENV`          | режим: `development`, `production` або `test`             | `development`    |
+| `PORT`              | порт, на якому запускається сервер                        | `3000`           |
+| `DATABASE_URL`      | рядок підключення до PostgreSQL (обов'язкова)             | немає            |
+| `POSTGRES_PASSWORD` | пароль бази, його читає лише Docker Compose (обов'язкова) | немає            |
 
 Пароль у `POSTGRES_PASSWORD` і в `DATABASE_URL` має збігатися. Файл `.env` у git не потрапляє, у `.env.example` лежать лише заглушки.
 
@@ -58,6 +61,21 @@ docker compose down -v    # видалити контейнер І дані (о�
 ```
 
 Дані зберігаються в Docker volume `postgres_data`. Пароль застосовується лише при першому створенні тому: щоб його змінити, потрібно виконати `docker compose down -v` (це видалить дані).
+
+## Міграції та Prisma Client
+
+Схема бази описана в `prisma/schema.prisma`. Історія змін структури бази лежить у `prisma/migrations/` і комітиться в git.
+
+```bash
+yarn prisma migrate dev --name <назва>  # створити й застосувати міграцію після зміни схеми
+yarn prisma migrate deploy              # застосувати наявні міграції (для сервера)
+yarn prisma generate                    # згенерувати Prisma Client
+yarn prisma validate                    # перевірити схему
+```
+
+Згенерований клієнт лежить у `src/generated/prisma` і в git не потрапляє. Після клонування репозиторію й після кожної зміни схеми потрібно виконати `yarn prisma generate`.
+
+Клієнт підключається через спільний екземпляр з `src/lib/prisma.ts`.
 
 ## Скрипти
 
@@ -81,11 +99,18 @@ docker compose down -v    # видалити контейнер І дані (о�
 
 ```
 .
+├── prisma/
+│   ├── migrations/     # історія змін бази (SQL)
+│   └── schema.prisma   # моделі даних
 ├── src/
 │   ├── config/
-│   │   └── env.ts  # валідація змінних оточення (Zod)
-│   ├── app.ts      # налаштування Express
-│   └── server.ts   # запуск сервера
+│   │   └── env.ts      # валідація змінних оточення (Zod)
+│   ├── generated/      # згенерований Prisma Client (не в git)
+│   ├── lib/
+│   │   └── prisma.ts   # спільний екземпляр Prisma Client
+│   ├── app.ts          # налаштування Express
+│   └── server.ts       # запуск сервера
 ├── docker-compose.yml  # PostgreSQL у контейнері
+├── prisma.config.ts    # конфіг Prisma CLI
 └── .env.example        # шаблон змінних оточення
 ```
