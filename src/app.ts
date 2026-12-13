@@ -2,6 +2,7 @@ import express from 'express';
 
 import { errorHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { listingsRouter } from './modules/listings/listings.routes.js';
 
 export const app = express();
 
@@ -20,5 +21,6 @@ app.get('/api/v1/ping', (_req, res) => {
 });
 
 app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/listings', listingsRouter);
 
 app.use(errorHandler);
