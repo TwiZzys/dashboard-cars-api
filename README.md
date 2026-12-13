@@ -5,11 +5,12 @@ Backend для сервісу оголошень про продаж авто.
 ## Стек
 
 - Node.js (ES modules)
-- Express
+- Express 5
 - TypeScript
 - PostgreSQL (в Docker)
 - Prisma 7 (ORM і міграції)
 - Zod (валідація)
+- argon2 (хешування паролів) і jose (JWT)
 - Biome (лінтер і форматер)
 - Yarn
 
@@ -30,7 +31,7 @@ yarn prisma generate
 yarn dev
 ```
 
-Перед запуском відкрий `.env` і задай свій `POSTGRES_PASSWORD` (він же має бути в `DATABASE_URL`).
+Перед запуском відкрий `.env` і задай свої значення: `POSTGRES_PASSWORD` (він же має бути в `DATABASE_URL`) та `JWT_SECRET`. Секрет можна згенерувати командою `openssl rand -hex 32`.
 
 Сервер стартує на `http://localhost:3000`.
 
@@ -44,6 +45,7 @@ yarn dev
 | `PORT`              | порт, на якому запускається сервер                        | `3000`           |
 | `DATABASE_URL`      | рядок підключення до PostgreSQL (обов'язкова)             | немає            |
 | `POSTGRES_PASSWORD` | пароль бази, його читає лише Docker Compose (обов'язкова) | немає            |
+| `JWT_SECRET`        | ключ підпису токенів, мінімум 32 символи (обов'язкова)    | немає            |
 
 Пароль у `POSTGRES_PASSWORD` і в `DATABASE_URL` має збігатися. Файл `.env` у git не потрапляє, у `.env.example` лежать лише заглушки.
 
@@ -90,27 +92,53 @@ yarn prisma validate                    # перевірити схему
 
 ## Ендпоінти
 
-| Метод | URL            | Опис                           |
-| ----- | -------------- | ------------------------------ |
-| GET   | `/health`      | перевірка роботи API           |
-| GET   | `/api/v1/ping` | повертає `pong` і поточний час |
+| Метод | URL                      | Доступ        | Опис                                |
+| ----- | ------------------------ | ------------- | ----------------------------------- |
+| GET   | `/health`                | публічний     | перевірка роботи API                |
+| GET   | `/api/v1/ping`           | публічний     | повертає `pong` і поточний час      |
+| POST  | `/api/v1/auth/register`  | публічний     | реєстрація нового користувача       |
+| POST  | `/api/v1/auth/login`     | публічний     | вхід, повертає JWT-токен            |
+| GET   | `/api/v1/auth/me`        | з токеном     | поточний користувач                 |
+
+Захищені ендпоінти вимагають заголовок `Authorization: Bearer <токен>`.
+
+Приклад:
+
+```bash
+curl -X POST localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@mail.com","password":"secret123"}'
+```
+
+Помилки повертаються у форматі `{ "message": "..." }`, а помилки валідації додатково містять `errors` з повідомленнями по полях.
 
 ## Структура
 
 ```
 .
 ├── prisma/
-│   ├── migrations/     # історія змін бази (SQL)
-│   └── schema.prisma   # моделі даних
+│   ├── migrations/         # історія змін бази (SQL)
+│   └── schema.prisma       # моделі даних
 ├── src/
 │   ├── config/
-│   │   └── env.ts      # валідація змінних оточення (Zod)
-│   ├── generated/      # згенерований Prisma Client (не в git)
+│   │   └── env.ts          # валідація змінних оточення (Zod)
+│   ├── generated/          # згенерований Prisma Client (не в git)
 │   ├── lib/
-│   │   └── prisma.ts   # спільний екземпляр Prisma Client
-│   ├── app.ts          # налаштування Express
-│   └── server.ts       # запуск сервера
-├── docker-compose.yml  # PostgreSQL у контейнері
-├── prisma.config.ts    # конфіг Prisma CLI
-└── .env.example        # шаблон змінних оточення
+│   │   ├── http-error.ts   # помилка з HTTP-статусом
+│   │   ├── jwt.ts          # видача й перевірка токенів
+│   │   ├── password.ts     # хешування паролів
+│   │   └── prisma.ts       # спільний екземпляр Prisma Client
+│   ├── middleware/
+│   │   ├── auth.ts         # перевірка токена
+│   │   ├── error-handler.ts # єдиний обробник помилок
+│   │   └── validate.ts     # валідація тіла запиту через Zod
+│   ├── modules/
+│   │   └── auth/           # реєстрація, логін, поточний користувач
+│   ├── types/
+│   │   └── express.d.ts    # розширення типу Request
+│   ├── app.ts              # налаштування Express
+│   └── server.ts           # запуск сервера
+├── docker-compose.yml      # PostgreSQL у контейнері
+├── prisma.config.ts        # конфіг Prisma CLI
+└── .env.example            # шаблон змінних оточення
 ```
