@@ -87,11 +87,24 @@ model Listing {
   userId Int
   user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  listingImages ListingImage[]
 
   @@index([status, createdAt])
   @@index([brand, model])
   @@index([userId])
   @@map("listings")
+}
+
+model ListingImage {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  position  Int      @default(0)
+  listingId Int
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([listingId, position])
+  @@map("listing_images")
 }
