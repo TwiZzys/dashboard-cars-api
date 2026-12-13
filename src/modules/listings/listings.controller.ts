@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { HttpError } from '../../lib/http-error.js';
 import {
   type CreateListingInput,
-  listingIdSchema,
+  listingParamsSchema,
 } from './listings.schemas.js';
 import { createListing, getListingById } from './listings.service.js';
 
@@ -20,7 +20,7 @@ export async function create(req: Request, res: Response) {
 }
 
 export async function getOne(req: Request, res: Response) {
-  const id = listingIdSchema.parse(req.params.id);
+  const { id } = listingParamsSchema.parse(req.params);
   const listing = await getListingById(id);
   res.json({ listing });
 }

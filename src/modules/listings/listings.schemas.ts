@@ -30,4 +30,6 @@ export const createListingSchema = z.object({
 
 export type CreateListingInput = z.infer<typeof createListingSchema>;
 
-export const listingIdSchema = z.coerce.number().int().positive();
+export const listingParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
