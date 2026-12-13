@@ -1,0 +1,31 @@
+import { z } from 'zod';
+
+import {
+  BodyType,
+  Currency,
+  FuelType,
+  Transmission,
+} from '../../generated/prisma/client.js';
+
+const currentYear = new Date().getFullYear();
+
+export const createListingSchema = z.object({
+  title: z.string().trim().min(5).max(100),
+  description: z.string().trim().min(10).max(5000),
+  price: z.number().int().positive().max(100_000_000),
+  currency: z.enum(Currency).default('USD'),
+  brand: z.string().trim().min(1).max(50),
+  model: z.string().trim().min(1).max(50),
+  year: z
+    .number()
+    .int()
+    .min(1950)
+    .max(currentYear + 1),
+  mileage: z.number().int().min(0).max(3_000_000),
+  fuelType: z.enum(FuelType),
+  transmission: z.enum(Transmission),
+  bodyType: z.enum(BodyType),
+  city: z.string().trim().min(2).max(100),
+});
+
+export type CreateListingInput = z.infer<typeof createListingSchema>;
