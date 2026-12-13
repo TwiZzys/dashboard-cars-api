@@ -1,6 +1,7 @@
 import express from 'express';
 
 import { errorHandler } from './middleware/error-handler.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 
 export const app = express();
 
@@ -17,5 +18,7 @@ app.get('/api/v1/ping', (_req, res) => {
     time: new Date().toISOString(),
   });
 });
+
+app.use('/api/v1/auth', authRouter);
 
 app.use(errorHandler);
