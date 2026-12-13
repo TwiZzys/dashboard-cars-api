@@ -1,10 +1,13 @@
-import type { Prisma } from '../../generated/prisma/client.js';
+import type { Prisma, Role } from '../../generated/prisma/client.js';
 import { HttpError } from '../../lib/http-error.js';
 import { prisma } from '../../lib/prisma.js';
 import type {
   CreateListingInput,
   ListListingsQuery,
+  UpdateListingInput,
 } from './listings.schemas.js';
+
+type Actor = { userId: number; role: Role };
 
 export function createListing(userId: number, input: CreateListingInput) {
   return prisma.listing.create({
@@ -73,4 +76,34 @@ export async function listListings(query: ListListingsQuery) {
       totalPages: Math.ceil(total / query.limit),
     },
   };
+}
+
+async function assertCanModify(id: number, actor: Actor) {
+  const listing = await prisma.listing.findUnique({ where: { id } });
+
+  if (!listing) {
+    throw new HttpError(404, 'Listing not found');
+  }
+
+  if (listing.userId !== actor.userId && actor.role !== 'ADMIN') {
+    throw new HttpError(403, 'You can only modify your own listings');
+  }
+}
+
+export async function updateListing(
+  id: number,
+  actor: Actor,
+  input: UpdateListingInput,
+) {
+  await assertCanModify(id, actor);
+
+  return prisma.listing.update({
+    where: { id },
+    data: input,
+  });
+}
+
+export async function deleteListing(id: number, actor: Actor) {
+  await assertCanModify(id, actor);
+  await prisma.listing.delete({ where: { id } });
 }
