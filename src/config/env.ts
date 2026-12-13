@@ -5,13 +5,14 @@ const envSchema = z.object({
     .enum(['development', 'production', 'test'])
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  DATABASE_URL: z.url(),
 });
 
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
   console.error('Invalid environment variables:');
-  console.error(parsed.error.format());
+  console.error(z.prettifyError(parsed.error));
   process.exit(1);
 }
 
