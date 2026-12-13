@@ -1543,6 +1543,7 @@ __metadata:
     argon2: "npm:^0.45.3"
     dotenv: "npm:^18.0.10"
     express: "npm:^5.3.0"
+    jose: "npm:^6.3.1"
     pg: "npm:^8.23.1"
     prisma: "npm:7"
     tsx: "npm:^4.23.15"
@@ -2165,6 +2166,13 @@ __metadata:
   bin:
     jiti: lib/jiti-cli.mjs
   checksum: 10c0/1b1e2310a490dce1aeea3da5f5dfe18273516c20ce48be2e98eb8ea452d5f3dcc8fd0cfd6d28b4052a24c5dbab6e3089b2d7e79f0bce7915b10d750929563c42
+  languageName: node
+  linkType: hard
+
+"jose@npm:^6.3.1":
+  version: 6.3.1
+  resolution: "jose@npm:6.3.1"
+  checksum: 10c0/3d5389b9de826b1ec2a51677ba41b986f2c034ee5505c39290ba8d5f925c46cd23e563c1fee39891b129060aeea99102ffabb0ad37ab3510d48cdd28479c15df
   languageName: node
   linkType: hard
 
