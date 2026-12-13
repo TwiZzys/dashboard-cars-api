@@ -2,7 +2,7 @@ import { Router } from 'express';
 
 import { requireAuth } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
-import { create } from './listings.controller.js';
+import { create, getOne } from './listings.controller.js';
 import { createListingSchema } from './listings.schemas.js';
 
 export const listingsRouter = Router();
@@ -13,3 +13,5 @@ listingsRouter.post(
   validateBody(createListingSchema),
   create,
 );
+
+listingsRouter.get('/:id', getOne);
