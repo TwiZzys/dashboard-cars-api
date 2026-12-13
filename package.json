@@ -2,9 +2,9 @@
   "name": "dashboard-cars-api",
   "packageManager": "yarn@4.19.0",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "start": "node --env-file=.env dist/server.js",
     "build": "tsc",
-    "start": "node dist/server.js",
     "lint": "biome lint src",
     "format": "biome format --write src",
     "check": "biome check --write src"
