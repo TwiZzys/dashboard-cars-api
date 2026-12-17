@@ -233,3 +233,40 @@ export async function addListingImages(
     sources: imageSources(img.key),
   }));
 }
+
+// додай в кінець файлу, після addListingImages
+export async function setCoverImage(
+  listingId: number,
+  imageId: number,
+  actor: Actor,
+) {
+  await assertCanModify(listingId, actor);
+
+  const target = await prisma.listingImage.findFirst({
+    where: { id: imageId, listingId },
+  });
+  if (!target) {
+    throw new HttpError(404, 'Image not found');
+  }
+
+  const cover = await prisma.listingImage.findFirst({
+    where: { listingId },
+    orderBy: { position: 'asc' },
+  });
+
+  if (!cover || cover.id === target.id) {
+    return;
+  }
+
+  // міняємо позиції місцями, обидва запити в одній транзакції
+  await prisma.$transaction([
+    prisma.listingImage.update({
+      where: { id: target.id },
+      data: { position: cover.position },
+    }),
+    prisma.listingImage.update({
+      where: { id: cover.id },
+      data: { position: target.position },
+    }),
+  ]);
+}
