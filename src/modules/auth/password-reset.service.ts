@@ -66,6 +66,6 @@ export async function confirmPasswordReset(input: ResetPasswordInput) {
 
   await prisma.user.update({
     where: { id: record.userId },
-    data: { passwordHash },
+    data: { passwordHash, passwordChangedAt: new Date() },
   });
 }
