@@ -5,6 +5,7 @@ import {
   Currency,
   FuelType,
   ListingStatus,
+  ReportReason,
   Transmission,
 } from '../../generated/prisma/client.js';
 
@@ -73,3 +74,9 @@ export const updateListingSchema = createListingSchema
   });
 
 export type UpdateListingInput = z.infer<typeof updateListingSchema>;
+
+export const reportListingSchema = z.object({
+  reason: z.enum(ReportReason),
+});
+
+export type ReportListingInput = z.infer<typeof reportListingSchema>;
