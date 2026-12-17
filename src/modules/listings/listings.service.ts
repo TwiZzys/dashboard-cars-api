@@ -48,7 +48,10 @@ export function createListing(userId: number, input: CreateListingInput) {
   });
 }
 
-export async function getListingById(id: number) {
+export async function getListingById(
+  id: number,
+  viewer?: { userId: number; role: Role },
+) {
   const listing = await prisma.listing.findUnique({
     where: { id },
     include: {
@@ -56,7 +59,9 @@ export async function getListingById(id: number) {
     },
   });
 
-  if (!listing) {
+  const isModerator = viewer?.role === 'MODERATOR' || viewer?.role === 'ADMIN';
+
+  if (!listing || (listing.status === 'HIDDEN' && !isModerator)) {
     throw new HttpError(404, 'Listing not found');
   }
 
