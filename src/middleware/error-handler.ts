@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import multer from 'multer';
 import { z } from 'zod';
 
 import { HttpError } from '../lib/http-error.js';
@@ -9,6 +10,11 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ) {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ message: err.message });
+    return;
+  }
+
   if (err instanceof z.ZodError) {
     res.status(400).json({
       message: 'Validation failed',
@@ -17,8 +23,8 @@ export function errorHandler(
     return;
   }
 
-  if (err instanceof HttpError) {
-    res.status(err.status).json({ message: err.message });
+  if (err instanceof multer.MulterError) {
+    res.status(400).json({ message: err.message });
     return;
   }
 
