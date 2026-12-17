@@ -19,16 +19,17 @@ enum Role {
 }
 
 model User {
-  id           Int             @id @default(autoincrement())
-  email        String          @unique
-  passwordHash String
-  name         String
-  phone        String?
-  role         Role            @default(USER)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  listings     Listing[]
-  reports      ListingReport[]
+  id                  Int                  @id @default(autoincrement())
+  email               String               @unique
+  passwordHash        String
+  name                String
+  phone               String?
+  role                Role                 @default(USER)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  listings            Listing[]
+  reports             ListingReport[]
+  passwordResetTokens PasswordResetToken[]
 
   @@map("users")
 }
@@ -130,4 +131,17 @@ model ListingReport {
 
   @@unique([listingId, userId])
   @@map("listing_reports")
+}
+
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  tokenHash String    @unique
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
