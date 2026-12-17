@@ -112,7 +112,29 @@ export async function updateListing(
 
 export async function deleteListing(id: number, actor: Actor) {
   await assertCanModify(id, actor);
+
+  // 1. збираємо базові ключі фото, поки рядки ще є в базі
+  const images = await prisma.listingImage.findMany({
+    where: { listingId: id },
+    select: { key: true },
+  });
+
+  // 2. видаляємо оголошення; фото в базі підуть каскадом
   await prisma.listing.delete({ where: { id } });
+
+  // 3. чистимо сховище; помилки не ламають відповідь,
+  // бо оголошення вже видалене, залишки можна прибрати пізніше
+  const s3Keys = images.flatMap((img) => [
+    `${img.key}.avif`,
+    `${img.key}.webp`,
+    `${img.key}.jpg`,
+  ]);
+
+  const results = await Promise.allSettled(s3Keys.map((k) => deleteObject(k)));
+  const failed = results.filter((r) => r.status === 'rejected').length;
+  if (failed > 0) {
+    console.error(`Failed to delete ${failed} of ${s3Keys.length} S3 objects`);
+  }
 }
 
 // Ключ у базі це базове ім'я без розширення: listingId/uuid
