@@ -1,6 +1,11 @@
+import { randomUUID } from 'node:crypto';
+
+import { env } from '../../config/env.js';
 import type { Prisma, Role } from '../../generated/prisma/client.js';
 import { HttpError } from '../../lib/http-error.js';
+import { isAllowedImage, makeVariants } from '../../lib/image.js';
 import { prisma } from '../../lib/prisma.js';
+import { deleteObject, uploadObject } from '../../lib/s3.js';
 import type {
   CreateListingInput,
   ListListingsQuery,
@@ -8,6 +13,8 @@ import type {
 } from './listings.schemas.js';
 
 type Actor = { userId: number; role: Role };
+
+const MAX_IMAGES_PER_LISTING = 10;
 
 export function createListing(userId: number, input: CreateListingInput) {
   return prisma.listing.create({
@@ -78,7 +85,7 @@ export async function listListings(query: ListListingsQuery) {
   };
 }
 
-async function assertCanModify(id: number, actor: Actor) {
+export async function assertCanModify(id: number, actor: Actor) {
   const listing = await prisma.listing.findUnique({ where: { id } });
 
   if (!listing) {
@@ -106,4 +113,81 @@ export async function updateListing(
 export async function deleteListing(id: number, actor: Actor) {
   await assertCanModify(id, actor);
   await prisma.listing.delete({ where: { id } });
+}
+
+// Ключ у базі це базове ім'я без розширення: listingId/uuid
+function imageSources(baseKey: string) {
+  return {
+    avif: `${env.S3_PUBLIC_URL}/${baseKey}.avif`,
+    webp: `${env.S3_PUBLIC_URL}/${baseKey}.webp`,
+    fallback: `${env.S3_PUBLIC_URL}/${baseKey}.jpg`,
+  };
+}
+
+export async function addListingImages(
+  listingId: number,
+  actor: Actor,
+  files: Express.Multer.File[],
+) {
+  await assertCanModify(listingId, actor);
+
+  const existing = await prisma.listingImage.count({ where: { listingId } });
+  if (existing + files.length > MAX_IMAGES_PER_LISTING) {
+    throw new HttpError(
+      400,
+      `A listing can have at most ${MAX_IMAGES_PER_LISTING} images`,
+    );
+  }
+
+  // 1. перевіряємо всі файли до будь-якого запису
+  for (const file of files) {
+    if (!(await isAllowedImage(file.buffer))) {
+      throw new HttpError(
+        400,
+        'Only JPEG, PNG, WebP and AVIF images are allowed',
+      );
+    }
+  }
+
+  // 2. створюємо варіанти і вантажимо в S3; 3. пишемо в базу
+  const baseKeys: string[] = [];
+  const uploadedKeys: string[] = [];
+  try {
+    for (const file of files) {
+      const variants = await makeVariants(file.buffer);
+      const baseKey = `${listingId}/${randomUUID()}`;
+
+      await Promise.all([
+        uploadObject(`${baseKey}.avif`, variants.avif, 'image/avif'),
+        uploadObject(`${baseKey}.webp`, variants.webp, 'image/webp'),
+        uploadObject(`${baseKey}.jpg`, variants.jpeg, 'image/jpeg'),
+      ]);
+
+      uploadedKeys.push(`${baseKey}.avif`, `${baseKey}.webp`, `${baseKey}.jpg`);
+      baseKeys.push(baseKey);
+    }
+
+    await prisma.listingImage.createMany({
+      data: baseKeys.map((baseKey, i) => ({
+        key: baseKey,
+        listingId,
+        position: existing + i,
+      })),
+    });
+  } catch (err) {
+    // база не записалась, тож файли в S3 стали сиротами: прибираємо їх
+    await Promise.allSettled(uploadedKeys.map((k) => deleteObject(k)));
+    throw err;
+  }
+
+  const images = await prisma.listingImage.findMany({
+    where: { listingId },
+    orderBy: { position: 'asc' },
+  });
+
+  return images.map((img) => ({
+    id: img.id,
+    position: img.position,
+    sources: imageSources(img.key),
+  }));
 }
