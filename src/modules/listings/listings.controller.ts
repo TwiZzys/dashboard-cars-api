@@ -6,6 +6,7 @@ import type {
   UpdateListingInput,
 } from './listings.schemas.js';
 import {
+  listingImageParamsSchema,
   listingParamsSchema,
   listListingsQuerySchema,
 } from './listings.schemas.js';
@@ -15,6 +16,7 @@ import {
   deleteListing,
   getListingById,
   listListings,
+  setCoverImage,
   updateListing,
 } from './listings.service.js';
 
@@ -73,7 +75,7 @@ export async function addImages(req: Request, res: Response) {
 
   const { id } = listingParamsSchema.parse(req.params);
 
-  // multer віддає масив, якщо файли прийшли через .array(), інакше може бути об'єкт
+  // multer віддає масив, якщо файли прийшли через .array()
   const files = req.files;
   if (!Array.isArray(files) || files.length === 0) {
     throw new HttpError(400, 'No images provided');
@@ -81,4 +83,14 @@ export async function addImages(req: Request, res: Response) {
 
   const images = await addListingImages(id, req.user, files);
   res.status(201).json({ images });
+}
+
+export async function setCover(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const { id, imageId } = listingImageParamsSchema.parse(req.params);
+  await setCoverImage(id, imageId, req.user);
+  res.status(204).send();
 }
