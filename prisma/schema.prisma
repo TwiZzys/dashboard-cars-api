@@ -27,6 +27,7 @@ model User {
   role                Role                 @default(USER)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
+  passwordChangedAt   DateTime?
   listings            Listing[]
   reports             ListingReport[]
   passwordResetTokens PasswordResetToken[]
