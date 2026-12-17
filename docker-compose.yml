@@ -28,7 +28,7 @@ services:
       - rustfs_data:/data
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     container_name: cars-mailpit
     restart: unless-stopped
     ports:
