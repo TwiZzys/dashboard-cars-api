@@ -10,11 +10,13 @@ import {
   list,
   remove,
   removeImage,
+  report,
   setCover,
   update,
 } from './listings.controller.js';
 import {
   createListingSchema,
+  reportListingSchema,
   updateListingSchema,
 } from './listings.schemas.js';
 
@@ -43,3 +45,9 @@ listingsRouter.post(
 );
 listingsRouter.patch('/:id/images/:imageId', requireAuth, setCover);
 listingsRouter.delete('/:id/images/:imageId', requireAuth, removeImage);
+listingsRouter.post(
+  '/:id/reports',
+  requireAuth,
+  validateBody(reportListingSchema),
+  report,
+);

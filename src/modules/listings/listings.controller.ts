@@ -1,8 +1,10 @@
 import type { Request, Response } from 'express';
 
 import { HttpError } from '../../lib/http-error.js';
+import { reportListing } from './listings.reports.js';
 import type {
   CreateListingInput,
+  ReportListingInput,
   UpdateListingInput,
 } from './listings.schemas.js';
 import {
@@ -104,4 +106,18 @@ export async function removeImage(req: Request, res: Response) {
   const { id, imageId } = listingImageParamsSchema.parse(req.params);
   await deleteListingImage(id, imageId, req.user);
   res.status(204).send();
+}
+
+export async function report(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const { id } = listingParamsSchema.parse(req.params);
+  const result = await reportListing(
+    id,
+    req.user.userId,
+    req.body as ReportListingInput,
+  );
+  res.status(201).json(result);
 }
