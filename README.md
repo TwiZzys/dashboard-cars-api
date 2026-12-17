@@ -12,7 +12,9 @@ Backend для сервісу оголошень про продаж авто.
 - Zod (валідація)
 - argon2 (хешування паролів) і jose (JWT)
 - RustFS (S3-сумісне сховище для фото, в Docker)
+- Mailpit (локальний SMTP для листів, в Docker)
 - AWS SDK for JavaScript v3 (клієнт S3)
+- nodemailer (відправка листів)
 - multer (приймання файлів), file-type (перевірка типу за вмістом), sharp (варіанти зображень)
 - Biome (лінтер і форматер)
 - Yarn
@@ -36,7 +38,7 @@ yarn dev
 
 Перед запуском відкрий `.env` і задай свої значення: `POSTGRES_PASSWORD` (він же має бути в `DATABASE_URL`), `JWT_SECRET` (згенеруй командою `openssl rand -hex 32`), `S3_ACCESS_KEY` і `S3_SECRET_KEY` (секрет не коротший за 16 символів).
 
-Сервер стартує на `http://localhost:3000`. Консоль сховища доступна на `http://localhost:9001`.
+Сервер стартує на `http://localhost:3000`. Консоль сховища доступна на `http://localhost:9001`, листи з Mailpit на `http://localhost:8025`.
 
 Перед першим запуском створи в консолі сховища бакет `listings` (назва має збігатися з `S3_BUCKET`).
 
@@ -51,6 +53,10 @@ yarn dev
 | `DATABASE_URL`      | рядок підключення до PostgreSQL (обов'язкова)             | немає            |
 | `POSTGRES_PASSWORD` | пароль бази, його читає лише Docker Compose (обов'язкова) | немає            |
 | `JWT_SECRET`        | ключ підпису токенів, мінімум 32 символи (обов'язкова)    | немає            |
+| `APP_URL`           | адреса фронтенду, на її основі будується посилання з листа | немає           |
+| `SMTP_HOST`         | адреса SMTP-сервера (для локальної розробки `localhost`)  | немає            |
+| `SMTP_PORT`         | порт SMTP-сервера (Mailpit: `1025`)                       | немає            |
+| `MAIL_FROM`         | адреса відправника в листах                               | немає            |
 | `S3_ENDPOINT`       | адреса S3-сервера                                         | немає            |
 | `S3_REGION`         | регіон S3 (для локального сервера будь-яке значення)      | `us-east-1`      |
 | `S3_BUCKET`         | назва бакета для фото                                     | немає            |
@@ -62,10 +68,10 @@ yarn dev
 
 ## База даних
 
-PostgreSQL працює в Docker-контейнері, налаштування в `docker-compose.yml`.
+PostgreSQL та інші сервіси працюють у Docker-контейнерах, налаштування в `docker-compose.yml`.
 
 ```bash
-docker compose up -d          # запустити базу і сховище у фоні
+docker compose up -d          # запустити сервіси у фоні
 docker compose ps             # перевірити статус
 docker compose logs postgres  # логи
 docker compose stop           # зупинити, дані лишаються
@@ -82,6 +88,10 @@ docker compose down -v        # видалити контейнери І дан�
 Для кожного фото сервер створює три формати: `.avif`, `.webp` і `.jpg` (fallback). У базі зберігається базове ім'я без розширення (`listingId/uuid`), адреси збираються з `S3_PUBLIC_URL`.
 
 Обкладинка оголошення це фото з `position = 0`. Змінити її можна ендпоінтом `PATCH`, а видалення фото перенумеровує залишки.
+
+## Листи
+
+Локально листи не надсилаються назовні: Mailpit ловить їх і показує в веб-інтерфейсі `http://localhost:8025`. Для продакшену SMTP-налаштування замінюються змінними оточення.
 
 ## Міграції та Prisma Client
 
@@ -118,14 +128,17 @@ yarn prisma validate                    # перевірити схему
 | POST   | `/api/v1/auth/register`                | публічний       | реєстрація нового користувача                 |
 | POST   | `/api/v1/auth/login`                   | публічний       | вхід, повертає JWT-токен                      |
 | GET    | `/api/v1/auth/me`                      | з токеном       | поточний користувач                           |
+| POST   | `/api/v1/auth/forgot-password`         | публічний       | надсилає лист зі способом скидання пароля     |
+| POST   | `/api/v1/auth/reset-password`          | публічний       | встановлює новий пароль за токеном з листа    |
 | GET    | `/api/v1/listings`                     | публічний       | список активних оголошень з обкладинкою       |
-| GET    | `/api/v1/listings/:id`                 | публічний       | одне оголошення з контактами автора           |
+| GET    | `/api/v1/listings/:id`                 | публічний       | одне оголошення з контактами автора (приховані лише для модерації) |
 | POST   | `/api/v1/listings`                     | з токеном       | створити оголошення                           |
 | PATCH  | `/api/v1/listings/:id`                 | автор або адмін | змінити оголошення (будь-які поля)            |
 | DELETE | `/api/v1/listings/:id`                 | автор або адмін | видалити оголошення разом з фото              |
 | POST   | `/api/v1/listings/:id/images`          | автор або адмін | додати фото (multipart, поле `images`)        |
 | PATCH  | `/api/v1/listings/:id/images/:imageId` | автор або адмін | зробити фото обкладинкою                      |
 | DELETE | `/api/v1/listings/:id/images/:imageId` | автор або адмін | видалити одне фото                            |
+| POST   | `/api/v1/listings/:id/reports`         | з токеном       | поскаржитися на оголошення                    |
 
 Захищені ендпоінти вимагають заголовок `Authorization: Bearer <токен>`.
 
@@ -136,6 +149,14 @@ curl -X POST localhost:3000/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"test@mail.com","password":"secret123"}'
 ```
+
+### Відновлення пароля
+
+1. Клієнт надсилає `POST /api/v1/auth/forgot-password` з `{"email": "..."}`. Відповідь завжди `202` з однаковим текстом, незалежно від того, чи є такий email. Це не дає перебором дізнатися, хто зареєстрований.
+2. Якщо email існує, на пошту йде лист із посиланням `APP_URL/reset-password?token=...`. Токен діє 30 хвилин і використовується один раз. У базі зберігається лише його хеш.
+3. Клієнт надсилає `POST /api/v1/auth/reset-password` з `{"token": "...", "password": "..."}`. Пароль має бути від 8 символів.
+
+Після зміни пароля всі токени, видані раніше, відкликаються: `401 Token revoked, please log in again`.
 
 ### Завантаження фото
 
@@ -169,6 +190,14 @@ curl -X POST localhost:3000/api/v1/auth/login \
 </picture>
 ```
 
+### Скарги на оголошення
+
+`POST /api/v1/listings/:id/reports` з тілом `{"reason": "SPAM"}`. Причини: `SPAM`, `FRAUD`, `WRONG_INFO`, `OTHER`.
+
+- Скаржитись можна один раз на оголошення.
+- Власне оголошення скаргою позначити не можна (`400`).
+- Коли скарг стає 3, оголошення автоматично переходить у статус `HIDDEN`: зникає зі списку й віддає `404` для всіх, крім модераторів і адмінів.
+
 ### Список оголошень
 
 `GET /api/v1/listings` приймає параметри в query-рядку. Усі необов'язкові.
@@ -198,32 +227,45 @@ curl -X POST localhost:3000/api/v1/auth/login \
 ```
 .
 ├── prisma/
-│   ├── migrations/         # історія змін бази (SQL)
-│   └── schema.prisma       # моделі даних
+│   ├── migrations/            # історія змін бази (SQL)
+│   └── schema.prisma          # моделі даних
 ├── src/
 │   ├── config/
-│   │   └── env.ts          # валідація змінних оточення (Zod)
-│   ├── generated/          # згенерований Prisma Client (не в git)
+│   │   └── env.ts             # валідація змінних оточення (Zod)
+│   ├── generated/             # згенерований Prisma Client (не в git)
 │   ├── lib/
-│   │   ├── http-error.ts   # помилка з HTTP-статусом
-│   │   ├── image.ts        # перевірка типу і створення варіантів фото (sharp)
-│   │   ├── jwt.ts          # видача й перевірка токенів
-│   │   ├── password.ts     # хешування паролів
-│   │   ├── prisma.ts       # спільний екземпляр Prisma Client
-│   │   └── s3.ts           # клієнт S3 і функції завантаження й видалення
+│   │   ├── http-error.ts      # помилка з HTTP-статусом
+│   │   ├── image.ts           # перевірка типу і створення варіантів фото (sharp)
+│   │   ├── jwt.ts             # видача й перевірка токенів
+│   │   ├── mailer.ts          # відправка листів (nodemailer)
+│   │   ├── password.ts        # хешування паролів
+│   │   ├── prisma.ts          # спільний екземпляр Prisma Client
+│   │   ├── s3.ts              # клієнт S3 і функції завантаження й видалення
+│   │   └── tokens.ts          # генерація і хешування токенів скидання
 │   ├── middleware/
-│   │   ├── auth.ts         # перевірка токена
-│   │   ├── error-handler.ts # єдиний обробник помилок
-│   │   ├── upload.ts       # приймання файлів (multer)
-│   │   └── validate.ts     # валідація тіла запиту через Zod
+│   │   ├── auth.ts            # перевірка токена і відкликання після зміни пароля
+│   │   ├── error-handler.ts   # єдиний обробник помилок
+│   │   ├── upload.ts          # приймання файлів (multer)
+│   │   └── validate.ts        # валідація тіла запиту через Zod
 │   ├── modules/
-│   │   ├── auth/           # реєстрація, логін, поточний користувач
-│   │   └── listings/       # оголошення і фото
+│   │   ├── auth/
+│   │   │   ├── auth.controller.ts
+│   │   │   ├── auth.routes.ts
+│   │   │   ├── auth.schemas.ts
+│   │   │   ├── auth.service.ts
+│   │   │   ├── password-reset.controller.ts  # скидання пароля: HTTP
+│   │   │   └── password-reset.service.ts     # скидання пароля: логіка
+│   │   └── listings/
+│   │       ├── listings.controller.ts
+│   │       ├── listings.reports.ts           # скарги і автоматичне приховування
+│   │       ├── listings.routes.ts
+│   │       ├── listings.schemas.ts
+│   │       └── listings.service.ts
 │   ├── types/
-│   │   └── express.d.ts    # розширення типу Request
-│   ├── app.ts              # налаштування Express
-│   └── server.ts           # запуск сервера
-├── docker-compose.yml      # PostgreSQL і RustFS у контейнерах
-├── prisma.config.ts        # конфіг Prisma CLI
-└── .env.example            # шаблон змінних оточення
+│   │   └── express.d.ts       # розширення типу Request
+│   ├── app.ts                 # налаштування Express
+│   └── server.ts              # запуск сервера
+├── docker-compose.yml         # PostgreSQL, RustFS і Mailpit у контейнерах
+├── prisma.config.ts           # конфіг Prisma CLI
+└── .env.example               # шаблон змінних оточення
 ```
