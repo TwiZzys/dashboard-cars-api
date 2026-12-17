@@ -9,6 +9,7 @@ import {
   getOne,
   list,
   remove,
+  removeImage,
   setCover,
   update,
 } from './listings.controller.js';
@@ -41,3 +42,4 @@ listingsRouter.post(
   addImages,
 );
 listingsRouter.patch('/:id/images/:imageId', requireAuth, setCover);
+listingsRouter.delete('/:id/images/:imageId', requireAuth, removeImage);

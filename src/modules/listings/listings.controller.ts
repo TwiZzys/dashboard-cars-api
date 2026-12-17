@@ -14,6 +14,7 @@ import {
   addListingImages,
   createListing,
   deleteListing,
+  deleteListingImage,
   getListingById,
   listListings,
   setCoverImage,
@@ -92,5 +93,15 @@ export async function setCover(req: Request, res: Response) {
 
   const { id, imageId } = listingImageParamsSchema.parse(req.params);
   await setCoverImage(id, imageId, req.user);
+  res.status(204).send();
+}
+
+export async function removeImage(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const { id, imageId } = listingImageParamsSchema.parse(req.params);
+  await deleteListingImage(id, imageId, req.user);
   res.status(204).send();
 }
