@@ -270,3 +270,49 @@ export async function setCoverImage(
     }),
   ]);
 }
+
+export async function deleteListingImage(
+  listingId: number,
+  imageId: number,
+  actor: Actor,
+) {
+  await assertCanModify(listingId, actor);
+
+  const target = await prisma.listingImage.findFirst({
+    where: { id: imageId, listingId },
+  });
+  if (!target) {
+    throw new HttpError(404, 'Image not found');
+  }
+
+  // 1. видаляємо рядок
+  await prisma.listingImage.delete({ where: { id: target.id } });
+
+  // 2. перенумеровуємо залишки: 0, 1, 2... без пропусків
+  const rest = await prisma.listingImage.findMany({
+    where: { listingId },
+    orderBy: { position: 'asc' },
+    select: { id: true },
+  });
+
+  await prisma.$transaction(
+    rest.map((img, i) =>
+      prisma.listingImage.update({
+        where: { id: img.id },
+        data: { position: i },
+      }),
+    ),
+  );
+
+  // 3. чистимо сховище; помилки логуємо, відповідь уже можна віддавати
+  const s3Keys = [
+    `${target.key}.avif`,
+    `${target.key}.webp`,
+    `${target.key}.jpg`,
+  ];
+  const results = await Promise.allSettled(s3Keys.map((k) => deleteObject(k)));
+  const failed = results.filter((r) => r.status === 'rejected').length;
+  if (failed > 0) {
+    console.error(`Failed to delete ${failed} of ${s3Keys.length} S3 objects`);
+  }
+}
