@@ -1,8 +1,16 @@
 import { Router } from 'express';
 
 import { requireAuth } from '../../middleware/auth.js';
+import { uploadImages } from '../../middleware/upload.js';
 import { validateBody } from '../../middleware/validate.js';
-import { create, getOne, list, remove, update } from './listings.controller.js';
+import {
+  addImages,
+  create,
+  getOne,
+  list,
+  remove,
+  update,
+} from './listings.controller.js';
 import {
   createListingSchema,
   updateListingSchema,
@@ -10,16 +18,14 @@ import {
 
 export const listingsRouter = Router();
 
+listingsRouter.get('/', list);
+listingsRouter.get('/:id', getOne);
 listingsRouter.post(
   '/',
   requireAuth,
   validateBody(createListingSchema),
   create,
 );
-
-listingsRouter.get('/:id', getOne);
-listingsRouter.get('/', list);
-
 listingsRouter.patch(
   '/:id',
   requireAuth,
@@ -27,3 +33,9 @@ listingsRouter.patch(
   update,
 );
 listingsRouter.delete('/:id', requireAuth, remove);
+listingsRouter.post(
+  '/:id/images',
+  requireAuth,
+  uploadImages.array('images', 10),
+  addImages,
+);

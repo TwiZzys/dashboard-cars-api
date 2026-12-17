@@ -10,6 +10,7 @@ import {
   listListingsQuerySchema,
 } from './listings.schemas.js';
 import {
+  addListingImages,
   createListing,
   deleteListing,
   getListingById,
@@ -63,4 +64,21 @@ export async function remove(req: Request, res: Response) {
   const { id } = listingParamsSchema.parse(req.params);
   await deleteListing(id, req.user);
   res.status(204).send();
+}
+
+export async function addImages(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const { id } = listingParamsSchema.parse(req.params);
+
+  // multer віддає масив, якщо файли прийшли через .array(), інакше може бути об'єкт
+  const files = req.files;
+  if (!Array.isArray(files) || files.length === 0) {
+    throw new HttpError(400, 'No images provided');
+  }
+
+  const images = await addListingImages(id, req.user, files);
+  res.status(201).json({ images });
 }
