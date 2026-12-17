@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 import { HttpError } from '../lib/http-error.js';
 import { verifyToken } from '../lib/jwt.js';
+import { prisma } from '../lib/prisma.js';
 
 export async function requireAuth(
   req: Request,
@@ -14,12 +15,33 @@ export async function requireAuth(
     throw new HttpError(401, 'Authentication required');
   }
 
-  try {
-    req.user = await verifyToken(header.slice('Bearer '.length));
-  } catch {
+  const payload = await verifyToken(header.slice('Bearer '.length)).catch(
+    () => null,
+  );
+
+  if (!payload) {
     throw new HttpError(401, 'Invalid or expired token');
   }
 
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: { passwordChangedAt: true, role: true },
+  });
+
+  if (!user) {
+    throw new HttpError(401, 'User no longer exists');
+  }
+
+  // токен, виданий до зміни пароля (або в ту ж секунду), відхиляємо
+  if (
+    user.passwordChangedAt &&
+    payload.issuedAt <= Math.floor(user.passwordChangedAt.getTime() / 1000)
+  ) {
+    throw new HttpError(401, 'Token revoked, please log in again');
+  }
+
+  // роль беремо з бази, а не з токена: зміна ролі діє одразу
+  req.user = { ...payload, role: user.role };
   next();
 }
 

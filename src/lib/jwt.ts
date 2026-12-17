@@ -5,12 +5,18 @@ import type { Role } from '../generated/prisma/client.js';
 
 const secret = new TextEncoder().encode(env.JWT_SECRET);
 
-export type TokenPayload = {
+// Дані, які ми кладемо в токен при видачі
+export type SignTokenInput = {
   userId: number;
   role: Role;
 };
 
-export function signToken({ userId, role }: TokenPayload): Promise<string> {
+// Дані, які повертаємо після перевірки токена
+export type TokenPayload = SignTokenInput & {
+  issuedAt: number;
+};
+
+export function signToken({ userId, role }: SignTokenInput): Promise<string> {
   return new SignJWT({ role })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(String(userId))
@@ -27,5 +33,6 @@ export async function verifyToken(token: string): Promise<TokenPayload> {
   return {
     userId: Number(payload.sub),
     role: payload.role as Role,
+    issuedAt: payload.iat as number,
   };
 }
