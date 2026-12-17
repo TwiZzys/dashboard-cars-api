@@ -16,6 +16,29 @@ type Actor = { userId: number; role: Role };
 
 const MAX_IMAGES_PER_LISTING = 10;
 
+// Ключ у базі це базове ім'я без розширення: listingId/uuid
+function imageSources(baseKey: string) {
+  return {
+    avif: `${env.S3_PUBLIC_URL}/${baseKey}.avif`,
+    webp: `${env.S3_PUBLIC_URL}/${baseKey}.webp`,
+    fallback: `${env.S3_PUBLIC_URL}/${baseKey}.jpg`,
+  };
+}
+
+// Перетворює оголошення з масивом listingImages (максимум одне фото)
+// на картку з полем cover: три адреси або null
+function toListingCard<T extends { listingImages: { key: string }[] }>(
+  listing: T,
+) {
+  const { listingImages, ...rest } = listing;
+  const first = listingImages[0];
+
+  return {
+    ...rest,
+    cover: first ? imageSources(first.key) : null,
+  };
+}
+
 export function createListing(userId: number, input: CreateListingInput) {
   return prisma.listing.create({
     data: {
@@ -70,12 +93,18 @@ export async function listListings(query: ListListingsQuery) {
       orderBy: [orderByMap[query.sort], { id: 'desc' }],
       skip: (query.page - 1) * query.limit,
       take: query.limit,
+      include: {
+        listingImages: {
+          orderBy: { position: 'asc' },
+          take: 1,
+        },
+      },
     }),
     prisma.listing.count({ where }),
   ]);
 
   return {
-    items,
+    items: items.map(toListingCard),
     meta: {
       page: query.page,
       limit: query.limit,
@@ -135,15 +164,6 @@ export async function deleteListing(id: number, actor: Actor) {
   if (failed > 0) {
     console.error(`Failed to delete ${failed} of ${s3Keys.length} S3 objects`);
   }
-}
-
-// Ключ у базі це базове ім'я без розширення: listingId/uuid
-function imageSources(baseKey: string) {
-  return {
-    avif: `${env.S3_PUBLIC_URL}/${baseKey}.avif`,
-    webp: `${env.S3_PUBLIC_URL}/${baseKey}.webp`,
-    fallback: `${env.S3_PUBLIC_URL}/${baseKey}.jpg`,
-  };
 }
 
 export async function addListingImages(
