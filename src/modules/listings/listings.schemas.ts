@@ -35,6 +35,11 @@ export const listingParamsSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
 
+export const listingImageParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  imageId: z.coerce.number().int().positive(),
+});
+
 export const listListingsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -53,6 +58,8 @@ export const listListingsQuerySchema = z.object({
     .default('newest'),
 });
 
+export type ListListingsQuery = z.infer<typeof listListingsQuerySchema>;
+
 export const updateListingSchema = createListingSchema
   .omit({ currency: true })
   .partial()
@@ -66,5 +73,3 @@ export const updateListingSchema = createListingSchema
   });
 
 export type UpdateListingInput = z.infer<typeof updateListingSchema>;
-
-export type ListListingsQuery = z.infer<typeof listListingsQuerySchema>;
