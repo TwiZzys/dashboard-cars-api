@@ -37,7 +37,7 @@ export async function create(req: Request, res: Response) {
 
 export async function getOne(req: Request, res: Response) {
   const { id } = listingParamsSchema.parse(req.params);
-  const listing = await getListingById(id);
+  const listing = await getListingById(id, req.user);
   res.json({ listing });
 }
 

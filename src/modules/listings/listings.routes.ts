@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { requireAuth } from '../../middleware/auth.js';
+import { optionalAuth, requireAuth } from '../../middleware/auth.js';
 import { uploadImages } from '../../middleware/upload.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
@@ -23,7 +23,7 @@ import {
 export const listingsRouter = Router();
 
 listingsRouter.get('/', list);
-listingsRouter.get('/:id', getOne);
+listingsRouter.get('/:id', optionalAuth, getOne);
 listingsRouter.post(
   '/',
   requireAuth,
