@@ -1,11 +1,21 @@
+import cors from 'cors';
 import express from 'express';
+import helmet from 'helmet';
 
+import { env } from './config/env.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { listingsRouter } from './modules/listings/listings.routes.js';
 
 export const app = express();
 
+app.use(helmet());
+app.use(
+  cors({
+    origin: env.CORS_ORIGINS,
+    credentials: true,
+  }),
+);
 app.disable('x-powered-by');
 app.use(express.json()); // дозволяє читати JSON з тіла запиту
 
