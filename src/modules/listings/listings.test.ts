@@ -157,3 +157,63 @@ describe('скарги', () => {
     expect(moderator.body.listing.status).toBe('HIDDEN');
   });
 });
+
+describe('модерація статусу', () => {
+  beforeEach(resetDb);
+
+  it('автор не може приховати оголошення (403)', async () => {
+    const owner = await createUser('owner7@test.com');
+    const listing = await prisma.listing.create({
+      data: { ...listingBody, userId: owner.user.id },
+    });
+
+    const res = await request(app)
+      .patch(`/api/v1/listings/${listing.id}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ status: 'HIDDEN' });
+
+    expect(res.status).toBe(403);
+    const fresh = await prisma.listing.findUniqueOrThrow({
+      where: { id: listing.id },
+    });
+    expect(fresh.status).toBe('ACTIVE');
+  });
+
+  it('автор не може показати приховане оголошення (403)', async () => {
+    const owner = await createUser('owner8@test.com');
+    const listing = await prisma.listing.create({
+      data: { ...listingBody, userId: owner.user.id, status: 'HIDDEN' },
+    });
+
+    const res = await request(app)
+      .patch(`/api/v1/listings/${listing.id}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ status: 'ACTIVE' });
+
+    expect(res.status).toBe(403);
+    const fresh = await prisma.listing.findUniqueOrThrow({
+      where: { id: listing.id },
+    });
+    expect(fresh.status).toBe('HIDDEN');
+  });
+
+  it('модератор ховає і повертає оголошення (200)', async () => {
+    const owner = await createUser('owner9@test.com');
+    const mod = await createUser('mod2@test.com', 'MODERATOR');
+    const listing = await prisma.listing.create({
+      data: { ...listingBody, userId: owner.user.id },
+    });
+
+    const hide = await request(app)
+      .patch(`/api/v1/listings/${listing.id}/moderation`)
+      .set('Authorization', `Bearer ${mod.token}`)
+      .send({ status: 'HIDDEN' });
+    expect(hide.status).toBe(200);
+
+    const restore = await request(app)
+      .patch(`/api/v1/listings/${listing.id}/moderation`)
+      .set('Authorization', `Bearer ${mod.token}`)
+      .send({ status: 'ACTIVE' });
+    expect(restore.status).toBe(200);
+  });
+});
