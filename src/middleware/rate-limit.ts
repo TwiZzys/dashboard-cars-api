@@ -1,5 +1,7 @@
 import { rateLimit } from 'express-rate-limit';
 
+const isTest = process.env.NODE_ENV === 'test';
+
 const tooMany = { message: 'Too many requests, try again later' };
 
 // загальний ліміт для всього API
@@ -9,6 +11,7 @@ export const apiLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: tooMany,
+  skip: () => isTest,
 });
 
 // логін: жорсткий захист від підбору паролів
@@ -18,6 +21,7 @@ export const loginLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: tooMany,
+  skip: () => isTest,
 });
 
 // скидання пароля і скарги: помірний ліміт проти спаму
@@ -27,4 +31,5 @@ export const sensitiveLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: tooMany,
+  skip: () => isTest,
 });
