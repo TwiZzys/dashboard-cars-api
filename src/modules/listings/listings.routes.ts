@@ -9,6 +9,8 @@ import {
   create,
   getOne,
   list,
+  moderate,
+  moderationQueue,
   remove,
   removeImage,
   report,
@@ -17,6 +19,7 @@ import {
 } from './listings.controller.js';
 import {
   createListingSchema,
+  moderateListingSchema,
   reportListingSchema,
   updateListingSchema,
 } from './listings.schemas.js';
@@ -24,6 +27,7 @@ import {
 export const listingsRouter = Router();
 
 listingsRouter.get('/', list);
+listingsRouter.get('/moderation', requireAuth, moderationQueue);
 listingsRouter.get('/:id', optionalAuth, getOne);
 listingsRouter.post(
   '/',
@@ -36,6 +40,12 @@ listingsRouter.patch(
   requireAuth,
   validateBody(updateListingSchema),
   update,
+);
+listingsRouter.patch(
+  '/:id/moderation',
+  requireAuth,
+  validateBody(moderateListingSchema),
+  moderate,
 );
 listingsRouter.delete('/:id', requireAuth, remove);
 listingsRouter.post(

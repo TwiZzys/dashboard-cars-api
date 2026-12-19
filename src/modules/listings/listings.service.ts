@@ -16,6 +16,10 @@ type Actor = { userId: number; role: Role };
 
 const MAX_IMAGES_PER_LISTING = 10;
 
+function isModerator(role: Role) {
+  return role === 'MODERATOR' || role === 'ADMIN';
+}
+
 // Ключ у базі це базове ім'я без розширення: listingId/uuid
 function imageSources(baseKey: string) {
   return {
@@ -59,9 +63,9 @@ export async function getListingById(
     },
   });
 
-  const isModerator = viewer?.role === 'MODERATOR' || viewer?.role === 'ADMIN';
+  const canSeeHidden = viewer !== undefined && isModerator(viewer.role);
 
-  if (!listing || (listing.status === 'HIDDEN' && !isModerator)) {
+  if (!listing || (listing.status === 'HIDDEN' && !canSeeHidden)) {
     throw new HttpError(404, 'Listing not found');
   }
 
@@ -119,6 +123,16 @@ export async function listListings(query: ListListingsQuery) {
   };
 }
 
+export function listModerationQueue(page: number, limit: number) {
+  return prisma.listing.findMany({
+    where: { status: 'HIDDEN' },
+    orderBy: { updatedAt: 'desc' },
+    skip: (page - 1) * limit,
+    take: limit,
+    include: { listingReports: { select: { reason: true } } },
+  });
+}
+
 export async function assertCanModify(id: number, actor: Actor) {
   const listing = await prisma.listing.findUnique({ where: { id } });
 
@@ -129,6 +143,8 @@ export async function assertCanModify(id: number, actor: Actor) {
   if (listing.userId !== actor.userId && actor.role !== 'ADMIN') {
     throw new HttpError(403, 'You can only modify your own listings');
   }
+
+  return listing;
 }
 
 export async function updateListing(
@@ -136,11 +152,45 @@ export async function updateListing(
   actor: Actor,
   input: UpdateListingInput,
 ) {
-  await assertCanModify(id, actor);
+  const listing = await assertCanModify(id, actor);
+
+  // прихований оголошення змінює лише модерація
+  if (listing.status === 'HIDDEN' && !isModerator(actor.role)) {
+    throw new HttpError(
+      403,
+      'Hidden listing can only be changed by moderation',
+    );
+  }
+
+  // автор не може ні показати, ні приховати оголошення: статус HIDDEN
+  // належить модерації
+  if (!isModerator(actor.role) && input.status === 'HIDDEN') {
+    throw new HttpError(403, 'Only moderators can hide a listing');
+  }
 
   return prisma.listing.update({
     where: { id },
     data: input,
+  });
+}
+
+export async function moderateListing(
+  id: number,
+  status: 'ACTIVE' | 'HIDDEN',
+  actor: Actor,
+) {
+  if (!isModerator(actor.role)) {
+    throw new HttpError(403, 'Moderators only');
+  }
+
+  const listing = await prisma.listing.findUnique({ where: { id } });
+  if (!listing) {
+    throw new HttpError(404, 'Listing not found');
+  }
+
+  return prisma.listing.update({
+    where: { id },
+    data: { status },
   });
 }
 
@@ -239,7 +289,6 @@ export async function addListingImages(
   }));
 }
 
-// додай в кінець файлу, після addListingImages
 export async function setCoverImage(
   listingId: number,
   imageId: number,

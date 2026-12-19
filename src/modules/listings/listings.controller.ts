@@ -4,6 +4,7 @@ import { HttpError } from '../../lib/http-error.js';
 import { reportListing } from './listings.reports.js';
 import type {
   CreateListingInput,
+  ModerateListingInput,
   ReportListingInput,
   UpdateListingInput,
 } from './listings.schemas.js';
@@ -19,6 +20,8 @@ import {
   deleteListingImage,
   getListingById,
   listListings,
+  listModerationQueue,
+  moderateListing,
   setCoverImage,
   updateListing,
 } from './listings.service.js';
@@ -45,6 +48,32 @@ export async function list(req: Request, res: Response) {
   const query = listListingsQuerySchema.parse(req.query);
   const result = await listListings(query);
   res.json(result);
+}
+
+export async function moderationQueue(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+  if (req.user.role !== 'MODERATOR' && req.user.role !== 'ADMIN') {
+    throw new HttpError(403, 'Moderators only');
+  }
+
+  const { page, limit } = listListingsQuerySchema
+    .pick({ page: true, limit: true })
+    .parse(req.query);
+  const items = await listModerationQueue(page, limit);
+  res.json({ items });
+}
+
+export async function moderate(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const { id } = listingParamsSchema.parse(req.params);
+  const { status } = req.body as ModerateListingInput;
+  const listing = await moderateListing(id, status, req.user);
+  res.json({ listing });
 }
 
 export async function update(req: Request, res: Response) {
