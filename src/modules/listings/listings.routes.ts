@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { optionalAuth, requireAuth } from '../../middleware/auth.js';
+import { sensitiveLimiter } from '../../middleware/rate-limit.js';
 import { uploadImages } from '../../middleware/upload.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
@@ -48,6 +49,7 @@ listingsRouter.delete('/:id/images/:imageId', requireAuth, removeImage);
 listingsRouter.post(
   '/:id/reports',
   requireAuth,
+  sensitiveLimiter,
   validateBody(reportListingSchema),
   report,
 );

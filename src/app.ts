@@ -4,6 +4,7 @@ import helmet from 'helmet';
 
 import { env } from './config/env.js';
 import { errorHandler } from './middleware/error-handler.js';
+import { apiLimiter } from './middleware/rate-limit.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { listingsRouter } from './modules/listings/listings.routes.js';
 
@@ -17,6 +18,7 @@ app.use(
   }),
 );
 app.disable('x-powered-by');
+app.use('/api/v1', apiLimiter);
 app.use(express.json()); // дозволяє читати JSON з тіла запиту
 
 app.get('/health', (_req, res) => {
