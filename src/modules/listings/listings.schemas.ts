@@ -80,3 +80,9 @@ export const reportListingSchema = z.object({
 });
 
 export type ReportListingInput = z.infer<typeof reportListingSchema>;
+
+export const moderateListingSchema = z.object({
+  status: z.enum(['ACTIVE', 'HIDDEN']),
+});
+
+export type ModerateListingInput = z.infer<typeof moderateListingSchema>;
