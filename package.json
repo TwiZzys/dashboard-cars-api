@@ -8,7 +8,7 @@
     "lint": "biome lint src",
     "format": "biome format --write src",
     "check": "biome check --write src",
-    "test": "node --env-file=.env ./node_modules/vitest/vitest.mjs run"
+    "test": "node --env-file=.env.test ./node_modules/vitest/vitest.mjs run"
   },
   "type": "module",
   "dependencies": {
