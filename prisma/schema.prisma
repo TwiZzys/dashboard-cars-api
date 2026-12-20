@@ -62,6 +62,13 @@ enum VehicleCategory {
   BUS
 }
 
+enum SettlementType {
+  CITY
+  SETTLEMENT
+  URBAN_SETTLEMENT
+  VILLAGE
+}
+
 model User {
   id                  Int                  @id @default(autoincrement())
   email               String               @unique
@@ -92,8 +99,10 @@ model Listing {
   fuelType     FuelType
   transmission Transmission?
   bodyType     BodyType?
-  city         String
   status       ListingStatus @default(ACTIVE)
+
+  settlementCode String
+  settlement     Settlement @relation(fields: [settlementCode], references: [code])
 
   category         VehicleCategory @default(CAR)
   plateNumber      String
@@ -118,6 +127,7 @@ model Listing {
   @@index([status, createdAt])
   @@index([brand, model])
   @@index([userId])
+  @@index([settlementCode])
   @@map("listings")
 }
 
@@ -164,4 +174,17 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+model Settlement {
+  code     String         @id
+  name     String
+  type     SettlementType
+  oblast   String
+  raion    String
+  hromada  String
+  listings Listing[]
+
+  @@index([name])
+  @@map("settlements")
 }
