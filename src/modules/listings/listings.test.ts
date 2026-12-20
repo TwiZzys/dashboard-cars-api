@@ -7,12 +7,35 @@ import { signToken } from '../../lib/jwt.js';
 import { hashPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
 
+const TEST_SETTLEMENT_CODE = 'UA_TEST_0001';
+
 async function resetDb() {
   await prisma.listingReport.deleteMany();
   await prisma.listingImage.deleteMany();
   await prisma.listing.deleteMany();
   await prisma.passwordResetToken.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.settlement.deleteMany({
+    where: { code: TEST_SETTLEMENT_CODE },
+  });
+}
+
+async function seedSettlement() {
+  await prisma.settlement.create({
+    data: {
+      code: TEST_SETTLEMENT_CODE,
+      name: 'Тестове',
+      type: 'CITY',
+      oblast: null,
+      raion: null,
+      hromada: null,
+    },
+  });
+}
+
+async function resetAll() {
+  await resetDb();
+  await seedSettlement();
 }
 
 async function createUser(email: string, role: Role = 'USER') {
@@ -32,6 +55,7 @@ const listingBody = {
   title: 'BMW X5 2018',
   description: 'Один власник, повна історія',
   price: 28500,
+  currency: 'USD',
   brand: 'BMW',
   model: 'X5',
   year: 2018,
@@ -39,11 +63,18 @@ const listingBody = {
   fuelType: 'DIESEL',
   transmission: 'AUTOMATIC',
   bodyType: 'SUV',
-  city: 'Київ',
+  category: 'CAR',
+  plateNumber: 'AA1234BB',
+  isNew: false,
+  isImported: false,
+  isCustomsCleared: false,
+  hasGasEquipment: false,
+  engineVolume: 3000,
+  settlementCode: TEST_SETTLEMENT_CODE,
 } as const;
 
 describe('права на оголошення', () => {
-  beforeEach(resetDb);
+  beforeEach(resetAll);
 
   it('чужий користувач не може змінити оголошення (403)', async () => {
     const owner = await createUser('owner@test.com');
@@ -96,7 +127,7 @@ describe('права на оголошення', () => {
 });
 
 describe('скарги', () => {
-  beforeEach(resetDb);
+  beforeEach(resetAll);
 
   it('автор не може поскаржитися на своє оголошення (400)', async () => {
     const owner = await createUser('owner4@test.com');
@@ -159,7 +190,7 @@ describe('скарги', () => {
 });
 
 describe('модерація статусу', () => {
-  beforeEach(resetDb);
+  beforeEach(resetAll);
 
   it('автор не може приховати оголошення (403)', async () => {
     const owner = await createUser('owner7@test.com');

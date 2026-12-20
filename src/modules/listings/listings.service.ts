@@ -60,6 +60,7 @@ export async function getListingById(
     where: { id },
     include: {
       user: { select: { id: true, name: true, phone: true } },
+      settlement: true,
     },
   });
 
@@ -88,7 +89,8 @@ export async function listListings(query: ListListingsQuery) {
     status: 'ACTIVE',
     brand: query.brand && { equals: query.brand, mode: 'insensitive' },
     model: query.model && { equals: query.model, mode: 'insensitive' },
-    city: query.city && { equals: query.city, mode: 'insensitive' },
+    settlementCode: query.settlementCode,
+    category: query.category,
     price: { gte: query.minPrice, lte: query.maxPrice },
     year: { gte: query.minYear, lte: query.maxYear },
     fuelType: query.fuelType,
@@ -107,6 +109,7 @@ export async function listListings(query: ListListingsQuery) {
           orderBy: { position: 'asc' },
           take: 1,
         },
+        settlement: true,
       },
     }),
     prisma.listing.count({ where }),
