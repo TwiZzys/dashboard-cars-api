@@ -2,14 +2,12 @@ import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { app } from '../../app.js';
-import { signToken } from '../../lib/jwt.js';
 import { hashPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
 
 const CODE_A = 'UA_TEST_0201';
 const CODE_B = 'UA_TEST_0202';
 
-// Один раз: прибираємо залежні записи, потім тестові населені пункти
 beforeAll(async () => {
   await prisma.listingImage.deleteMany();
   await prisma.listingReport.deleteMany();
@@ -39,7 +37,6 @@ beforeAll(async () => {
   });
 });
 
-// Перед кожним тестом чистимо оголошення і користувачів
 beforeEach(async () => {
   await prisma.listingImage.deleteMany();
   await prisma.listingReport.deleteMany();
@@ -57,8 +54,7 @@ async function createOwner() {
       role: 'USER',
     },
   });
-  const token = await signToken({ userId: user.id, role: user.role });
-  return { id: user.id, token };
+  return { id: user.id };
 }
 
 const base = {
@@ -102,5 +98,69 @@ describe('фільтр за категорією', () => {
     );
     expect(categories.length).toBe(1);
     expect(categories.every((c: string) => c === 'CAR')).toBe(true);
+  });
+});
+
+describe('фільтр за населеним пунктом', () => {
+  it('settlementCode повертає тільки оголошення цього населеного пункту', async () => {
+    const owner = await createOwner();
+    await prisma.listing.create({
+      data: { ...carData, userId: owner.id, settlementCode: CODE_A },
+    });
+    await prisma.listing.create({
+      data: { ...carData, userId: owner.id, settlementCode: CODE_B },
+    });
+
+    const res = await request(app)
+      .get('/api/v1/listings')
+      .query({ settlementCode: CODE_A });
+
+    expect(res.status).toBe(200);
+    expect(res.body.items.length).toBe(1);
+    expect(res.body.items[0].settlementCode).toBe(CODE_A);
+  });
+});
+
+describe('публічний список показує тільки ACTIVE', () => {
+  it('SOLD, ARCHIVED і HIDDEN не потрапляють у список', async () => {
+    const owner = await createOwner();
+    await prisma.listing.create({
+      data: {
+        ...carData,
+        userId: owner.id,
+        settlementCode: CODE_A,
+        status: 'ACTIVE',
+      },
+    });
+    await prisma.listing.create({
+      data: {
+        ...carData,
+        userId: owner.id,
+        settlementCode: CODE_A,
+        status: 'SOLD',
+      },
+    });
+    await prisma.listing.create({
+      data: {
+        ...carData,
+        userId: owner.id,
+        settlementCode: CODE_A,
+        status: 'ARCHIVED',
+      },
+    });
+    await prisma.listing.create({
+      data: {
+        ...carData,
+        userId: owner.id,
+        settlementCode: CODE_A,
+        status: 'HIDDEN',
+      },
+    });
+
+    const res = await request(app).get('/api/v1/listings');
+
+    expect(res.status).toBe(200);
+    expect(res.body.items.length).toBe(1);
+    expect(res.body.items[0].status).toBe('ACTIVE');
   });
 });
