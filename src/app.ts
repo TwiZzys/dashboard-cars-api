@@ -7,6 +7,7 @@ import { errorHandler } from './middleware/error-handler.js';
 import { apiLimiter } from './middleware/rate-limit.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { listingsRouter } from './modules/listings/listings.routes.js';
+import { settlementsRouter } from './modules/settlements/settlements.routes.js';
 
 export const app = express();
 
@@ -34,5 +35,8 @@ app.get('/api/v1/ping', (_req, res) => {
 
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/listings', listingsRouter);
+
+app.get('/', settlementsRouter);
+app.use('/api/v1/settlements', settlementsRouter);
 
 app.use(errorHandler);
