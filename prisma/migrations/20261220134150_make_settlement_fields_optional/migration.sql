@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "settlements" ALTER COLUMN "oblast" DROP NOT NULL,
+ALTER COLUMN "raion" DROP NOT NULL,
+ALTER COLUMN "hromada" DROP NOT NULL;

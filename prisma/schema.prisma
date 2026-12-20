@@ -180,9 +180,9 @@ model Settlement {
   code     String         @id
   name     String
   type     SettlementType
-  oblast   String
-  raion    String
-  hromada  String
+  oblast   String?
+  raion    String?
+  hromada  String?
   listings Listing[]
 
   @@index([name])
