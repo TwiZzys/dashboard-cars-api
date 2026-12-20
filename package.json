@@ -8,7 +8,8 @@
     "lint": "biome lint src",
     "format": "biome format --write src",
     "check": "biome check --write src",
-    "test": "node --env-file=.env.test ./node_modules/vitest/vitest.mjs run"
+    "test": "node --env-file=.env.test ./node_modules/vitest/vitest.mjs run",
+    "import:settlements": "tsx --env-file=.env scripts/import-settlements.ts"
   },
   "type": "module",
   "dependencies": {
