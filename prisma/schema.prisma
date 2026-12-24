@@ -123,6 +123,7 @@ model Listing {
   updatedAt      DateTime        @updatedAt
   listingImages  ListingImage[]
   listingReports ListingReport[]
+  listingViews   ListingView[]
 
   @@index([status, createdAt])
   @@index([brand, model])
@@ -187,4 +188,16 @@ model Settlement {
 
   @@index([name])
   @@map("settlements")
+}
+
+model ListingView {
+  id        Int      @id @default(autoincrement())
+  listingId Int
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  viewerKey String
+  day       DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  @@unique([listingId, viewerKey, day])
+  @@map("listing_views")
 }
