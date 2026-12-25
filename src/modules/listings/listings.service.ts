@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { env } from '../../config/env.js';
-import type { Prisma, Role } from '../../generated/prisma/client.js';
+import type { Role } from '../../generated/prisma/client.js';
+import { Prisma } from '../../generated/prisma/client.js';
 import { HttpError } from '../../lib/http-error.js';
 import { isAllowedImage, makeVariants } from '../../lib/image.js';
 import { prisma } from '../../lib/prisma.js';
@@ -371,5 +372,47 @@ export async function deleteListingImage(
   const failed = results.filter((r) => r.status === 'rejected').length;
   if (failed > 0) {
     console.error(`Failed to delete ${failed} of ${s3Keys.length} S3 objects`);
+  }
+}
+
+export async function registerView(listingId: number, viewerKey: string) {
+  const target = await prisma.listing.findUnique({
+    where: { id: listingId },
+  });
+
+  if (target?.status !== 'ACTIVE') {
+    throw new HttpError(404, 'Listing not found');
+  }
+
+  // Автор не накручує власне оголошення
+  if (viewerKey === `user:${target.userId}`) {
+    return { viewsCount: target.viewsCount };
+  }
+
+  // Сьогоднішня дата без часу, щоб унікальний індекс за добу працював
+  const today = new Date(new Date().toDateString());
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await tx.listingView.create({
+        data: { listingId, viewerKey, day: today },
+      });
+
+      const updated = await tx.listing.update({
+        where: { id: listingId },
+        data: { viewsCount: { increment: 1 } },
+      });
+
+      return { viewsCount: updated.viewsCount };
+    });
+  } catch (err) {
+    // Дубль за добу: перегляд уже був, лічильник не змінюємо
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === 'P2002'
+    ) {
+      return { viewsCount: target.viewsCount };
+    }
+    throw err;
   }
 }

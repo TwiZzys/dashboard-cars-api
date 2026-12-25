@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { HttpError } from '../../lib/http-error.js';
+import { getViewer } from '../../lib/viewer.js';
 import { reportListing } from './listings.reports.js';
 import type {
   CreateListingInput,
@@ -22,6 +23,7 @@ import {
   listListings,
   listModerationQueue,
   moderateListing,
+  registerView,
   setCoverImage,
   updateListing,
 } from './listings.service.js';
@@ -149,4 +151,16 @@ export async function report(req: Request, res: Response) {
     req.body as ReportListingInput,
   );
   res.status(201).json(result);
+}
+
+export async function view(req: Request, res: Response) {
+  const { id } = listingParamsSchema.parse(req.params);
+  const viewerKey = getViewer(req);
+
+  if (!viewerKey) {
+    throw new HttpError(400, 'Viewer identity required');
+  }
+
+  const result = await registerView(id, viewerKey);
+  res.json(result);
 }
