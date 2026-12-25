@@ -57,7 +57,7 @@ const carBody = {
   plateNumber: 'AA1234BB',
   settlementCode: TEST_SETTLEMENT_CODE,
   engineVolume: 2500,
-};
+} as const;
 
 describe('створення оголошення', () => {
   beforeEach(resetAll);
@@ -151,6 +151,7 @@ describe('створення оголошення', () => {
     expect(res.status).toBe(400);
     expect(res.body.errors.transmission).toBeDefined();
   });
+
   it('невалідний номер дає 400', async () => {
     const user = await createUser('plate1@test.com');
 
@@ -173,5 +174,53 @@ describe('створення оголошення', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.listing.plateNumber).toBe('KA1234BB');
+  });
+});
+
+describe('оновлення оголошення і номер', () => {
+  beforeEach(resetAll);
+
+  it('оновлення з невалідним номером дає 400', async () => {
+    const owner = await createUser('plate3@test.com');
+    const listing = await prisma.listing.create({
+      data: { ...carBody, userId: owner.user.id },
+    });
+
+    const res = await request(app)
+      .patch(`/api/v1/listings/${listing.id}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ plateNumber: 'AA0000BB' });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('оновлення з валідним номером нормалізує його', async () => {
+    const owner = await createUser('plate4@test.com');
+    const listing = await prisma.listing.create({
+      data: { ...carBody, userId: owner.user.id },
+    });
+
+    const res = await request(app)
+      .patch(`/api/v1/listings/${listing.id}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ plateNumber: 'ka 1234 bb' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.listing.plateNumber).toBe('KA1234BB');
+  });
+
+  it('оновлення без номера не вимагає його', async () => {
+    const owner = await createUser('plate5@test.com');
+    const listing = await prisma.listing.create({
+      data: { ...carBody, userId: owner.user.id },
+    });
+
+    const res = await request(app)
+      .patch(`/api/v1/listings/${listing.id}`)
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ price: 26000 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.listing.price).toBe(26000);
   });
 });
