@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import { optionalAuth, requireAuth } from '../../middleware/auth.js';
-import { sensitiveLimiter } from '../../middleware/rate-limit.js';
+import { sensitiveLimiter, viewLimiter } from '../../middleware/rate-limit.js';
 import { uploadImages } from '../../middleware/upload.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
@@ -16,6 +16,7 @@ import {
   report,
   setCover,
   update,
+  view,
 } from './listings.controller.js';
 import {
   createListingSchema,
@@ -63,3 +64,5 @@ listingsRouter.post(
   validateBody(reportListingSchema),
   report,
 );
+
+listingsRouter.post('/:id/view', optionalAuth, viewLimiter, view);
