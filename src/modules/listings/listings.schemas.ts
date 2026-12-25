@@ -9,6 +9,7 @@ import {
   Transmission,
   VehicleCategory,
 } from '../../generated/prisma/client.js';
+import { isValidPlate, normalizePlate } from '../../lib/plate.js';
 
 const currentYear = new Date().getFullYear();
 
@@ -28,7 +29,15 @@ const listingBase = z.object({
   mileage: z.number().int().min(0).max(3_000_000),
   fuelType: z.enum(FuelType),
   settlementCode: z.string().trim().min(1),
-  plateNumber: z.string().trim().min(1).max(20),
+  plateNumber: z
+    .string()
+    .trim()
+    .max(20)
+    .transform((value) => normalizePlate(value))
+    .refine((value) => isValidPlate(value), {
+      message: 'Invalid Ukrainian plate number',
+    })
+    .optional(),
   category: z.enum(VehicleCategory).optional(),
   color: z.string().trim().min(2).max(30).optional(),
   isNew: z.boolean().optional(),
@@ -43,65 +52,67 @@ const listingBase = z.object({
 });
 
 // Створення: правила залежностей від категорії і палива
-export const createListingSchema = listingBase.superRefine((data, ctx) => {
-  const category = data.category ?? 'CAR';
+export const createListingSchema = listingBase
+  .extend({ plateNumber: listingBase.shape.plateNumber.unwrap() })
+  .superRefine((data, ctx) => {
+    const category = data.category ?? 'CAR';
 
-  if (category === 'CAR') {
-    if (!data.transmission) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['transmission'],
-        message: 'Required for cars',
-      });
+    if (category === 'CAR') {
+      if (!data.transmission) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['transmission'],
+          message: 'Required for cars',
+        });
+      }
+      if (!data.bodyType) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['bodyType'],
+          message: 'Required for cars',
+        });
+      }
     }
-    if (!data.bodyType) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['bodyType'],
-        message: 'Required for cars',
-      });
-    }
-  }
 
-  if (data.fuelType === 'ELECTRIC') {
-    if (data.engineVolume !== undefined) {
+    if (data.fuelType === 'ELECTRIC') {
+      if (data.engineVolume !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['engineVolume'],
+          message: 'Not applicable to electric vehicles',
+        });
+      }
+      if (data.batteryRange === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['batteryRange'],
+          message: 'Required for electric vehicles',
+        });
+      }
+    } else if (data.engineVolume === undefined) {
       ctx.addIssue({
         code: 'custom',
         path: ['engineVolume'],
-        message: 'Not applicable to electric vehicles',
+        message: 'Required for non-electric vehicles',
       });
     }
-    if (data.batteryRange === undefined) {
+
+    if (data.isImported && !data.importCountry) {
       ctx.addIssue({
         code: 'custom',
-        path: ['batteryRange'],
-        message: 'Required for electric vehicles',
+        path: ['importCountry'],
+        message: 'Required for imported vehicles',
       });
     }
-  } else if (data.engineVolume === undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['engineVolume'],
-      message: 'Required for non-electric vehicles',
-    });
-  }
 
-  if (data.isImported && !data.importCountry) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['importCountry'],
-      message: 'Required for imported vehicles',
-    });
-  }
-
-  if (!data.isImported && (data.importCountry || data.isCustomsCleared)) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['isImported'],
-      message: 'Set isImported to use customs fields',
-    });
-  }
-});
+    if (!data.isImported && (data.importCountry || data.isCustomsCleared)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['isImported'],
+        message: 'Set isImported to use customs fields',
+      });
+    }
+  });
 
 export type CreateListingInput = z.infer<typeof createListingSchema>;
 
