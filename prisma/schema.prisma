@@ -69,6 +69,12 @@ enum SettlementType {
   VILLAGE
 }
 
+enum VinStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 model User {
   id                  Int                  @id @default(autoincrement())
   email               String               @unique
@@ -124,6 +130,7 @@ model Listing {
   listingImages  ListingImage[]
   listingReports ListingReport[]
   listingViews   ListingView[]
+  vinCheck       VinCheck?
 
   @@index([status, createdAt])
   @@index([brand, model])
@@ -200,4 +207,17 @@ model ListingView {
 
   @@unique([listingId, viewerKey, day])
   @@map("listing_views")
+}
+
+model VinCheck {
+  id         Int       @id @default(autoincrement())
+  listingId  Int       @unique
+  listing    Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  vin        String
+  status     VinStatus @default(PENDING)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@map("vin_checks")
 }
