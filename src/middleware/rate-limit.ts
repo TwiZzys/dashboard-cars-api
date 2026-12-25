@@ -34,3 +34,9 @@ export const sensitiveLimiter = rateLimit({
   legacyHeaders: false,
   skip: skipInTests,
 });
+
+export const viewLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  skip: skipInTests,
+});
