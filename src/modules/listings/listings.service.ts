@@ -45,11 +45,17 @@ function toListingCard<T extends { listingImages: { key: string }[] }>(
 }
 
 export function createListing(userId: number, input: CreateListingInput) {
+  const { vin, ...listingData } = input;
+
   return prisma.listing.create({
     data: {
-      ...input,
+      ...listingData,
+      currency: input.currency ?? 'USD',
+      category: input.category ?? 'CAR',
       userId,
+      ...(vin ? { vinCheck: { create: { vin } } } : {}),
     },
+    include: { vinCheck: true },
   });
 }
 
@@ -415,4 +421,27 @@ export async function registerView(listingId: number, viewerKey: string) {
     }
     throw err;
   }
+}
+
+export async function setVinStatus(
+  listingId: number,
+  status: 'VERIFIED' | 'REJECTED',
+  actor: Actor,
+) {
+  if (actor.role !== 'ADMIN') {
+    throw new HttpError(403, 'Admins only');
+  }
+
+  const vinCheck = await prisma.vinCheck.findUnique({ where: { listingId } });
+  if (!vinCheck) {
+    throw new HttpError(404, 'VIN not found for this listing');
+  }
+
+  return prisma.vinCheck.update({
+    where: { listingId },
+    data: {
+      status,
+      verifiedAt: status === 'VERIFIED' ? new Date() : null,
+    },
+  });
 }

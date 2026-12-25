@@ -10,6 +10,7 @@ import {
   VehicleCategory,
 } from '../../generated/prisma/client.js';
 import { isValidPlate, normalizePlate } from '../../lib/plate.js';
+import { isValidVin, normalizeVin } from '../../lib/vin.js';
 
 const currentYear = new Date().getFullYear();
 
@@ -36,6 +37,14 @@ const listingBase = z.object({
     .transform((value) => normalizePlate(value))
     .refine((value) => isValidPlate(value), {
       message: 'Invalid Ukrainian plate number',
+    })
+    .optional(),
+  vin: z
+    .string()
+    .trim()
+    .transform((value) => normalizeVin(value))
+    .refine((value) => isValidVin(value), {
+      message: 'Invalid VIN format',
     })
     .optional(),
   category: z.enum(VehicleCategory).optional(),
@@ -170,3 +179,7 @@ export const moderateListingSchema = z.object({
 });
 
 export type ModerateListingInput = z.infer<typeof moderateListingSchema>;
+
+export const vinStatusSchema = z.object({
+  status: z.enum(['VERIFIED', 'REJECTED']),
+});
