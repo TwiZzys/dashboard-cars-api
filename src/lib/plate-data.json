@@ -1,0 +1,296 @@
+{
+  "allowed_letters_standard": [
+    "A",
+    "B",
+    "C",
+    "E",
+    "H",
+    "I",
+    "K",
+    "M",
+    "O",
+    "P",
+    "T",
+    "X"
+  ],
+  "special_online_series": {
+    "DI": "Оформлення договору купівлі-продажу онлайн через застосунок «Дія»",
+    "PD": "Оформлення договору купівлі-продажу онлайн через застосунок «Дія»",
+    "ED": "Оформлення договору через Електронний кабінет водія або в автосалоні",
+    "DC": "Оформлення договору через Електронний кабінет водія або в автосалоні"
+  },
+  "regions": [
+    {
+      "id": "crimea",
+      "name_ua": "Автономна Республіка Крим",
+      "letter_codes": ["AK", "MA", "TK", "MK"],
+      "digital_codes": ["01"]
+    },
+    {
+      "id": "vinnytsia",
+      "name_ua": "Вінницька область",
+      "letter_codes": ["AB", "KB", "IM", "PI"],
+      "digital_codes": ["02"]
+    },
+    {
+      "id": "volyn",
+      "name_ua": "Волинська область",
+      "letter_codes": ["AC", "KC", "CM", "TC"],
+      "digital_codes": ["03"]
+    },
+    {
+      "id": "dnipropetrovsk",
+      "name_ua": "Дніпропетровська область",
+      "letter_codes": ["AE", "KE", "PP", "MI"],
+      "digital_codes": ["04"]
+    },
+    {
+      "id": "donetsk",
+      "name_ua": "Донецька область",
+      "letter_codes": ["AH", "KH", "TH", "MH"],
+      "digital_codes": ["05"]
+    },
+    {
+      "id": "zhytomyr",
+      "name_ua": "Житомирська область",
+      "letter_codes": ["AM", "KM", "TM", "MB"],
+      "digital_codes": ["06"]
+    },
+    {
+      "id": "zakarpattia",
+      "name_ua": "Закарпатська область",
+      "letter_codes": ["AO", "KO", "MT", "MO"],
+      "digital_codes": ["07"]
+    },
+    {
+      "id": "zaporizhzhia",
+      "name_ua": "Запорізька область",
+      "letter_codes": ["AR", "KR", "TP", "MP"],
+      "digital_codes": ["08"]
+    },
+    {
+      "id": "ivano_frankivsk",
+      "name_ua": "Івано-Франківська область",
+      "letter_codes": ["AT", "KT", "TO", "XC"],
+      "digital_codes": ["09"]
+    },
+    {
+      "id": "kyiv_oblast",
+      "name_ua": "Київська область",
+      "letter_codes": ["AI", "KI", "TI", "EE"],
+      "digital_codes": ["10"]
+    },
+    {
+      "id": "kyiv_city",
+      "name_ua": "м. Київ",
+      "letter_codes": ["AA", "KA", "TT", "KK"],
+      "digital_codes": ["11", "31"]
+    },
+    {
+      "id": "kirovohrad",
+      "name_ua": "Кіровоградська область",
+      "letter_codes": ["BA", "HA", "XA", "EA"],
+      "digital_codes": ["12"]
+    },
+    {
+      "id": "luhansk",
+      "name_ua": "Луганська область",
+      "letter_codes": ["BB", "HB", "EP", "EB"],
+      "digital_codes": ["13"]
+    },
+    {
+      "id": "lviv",
+      "name_ua": "Львівська область",
+      "letter_codes": ["BC", "HC", "CC", "EC"],
+      "digital_codes": ["14"]
+    },
+    {
+      "id": "mykolaiv",
+      "name_ua": "Миколаївська область",
+      "letter_codes": ["BE", "HE", "XE", "XH"],
+      "digital_codes": ["15"]
+    },
+    {
+      "id": "odesa",
+      "name_ua": "Одеська область",
+      "letter_codes": ["BH", "HH", "OO", "EH"],
+      "digital_codes": ["16"]
+    },
+    {
+      "id": "poltava",
+      "name_ua": "Полтавська область",
+      "letter_codes": ["BI", "HI", "XI", "EI"],
+      "digital_codes": ["17"]
+    },
+    {
+      "id": "rivne",
+      "name_ua": "Рівненська область",
+      "letter_codes": ["BK", "HK", "XK", "EK"],
+      "digital_codes": ["18"]
+    },
+    {
+      "id": "sumy",
+      "name_ua": "Сумська область",
+      "letter_codes": ["BM", "HM", "XM", "EM"],
+      "digital_codes": ["19"]
+    },
+    {
+      "id": "ternopil",
+      "name_ua": "Тернопільська область",
+      "letter_codes": ["BO", "HO", "XO", "EO"],
+      "digital_codes": ["20"]
+    },
+    {
+      "id": "kharkiv",
+      "name_ua": "Харківська область",
+      "letter_codes": ["AX", "KX", "XX", "EX"],
+      "digital_codes": ["21"]
+    },
+    {
+      "id": "kherson",
+      "name_ua": "Херсонська область",
+      "letter_codes": ["BT", "HT", "XT", "ET"],
+      "digital_codes": ["22"]
+    },
+    {
+      "id": "khmelnytskyi",
+      "name_ua": "Хмельницька область",
+      "letter_codes": ["BX", "HX", "OX", "PX"],
+      "digital_codes": ["23"]
+    },
+    {
+      "id": "cherkasy",
+      "name_ua": "Черкаська область",
+      "letter_codes": ["CA", "IA", "OA", "PA"],
+      "digital_codes": ["24"]
+    },
+    {
+      "id": "chernihiv",
+      "name_ua": "Чернігівська область",
+      "letter_codes": ["CB", "IB", "OB", "PB"],
+      "digital_codes": ["25"]
+    },
+    {
+      "id": "chernivtsi",
+      "name_ua": "Чернівецька область",
+      "letter_codes": ["CE", "IE", "OE", "PE"],
+      "digital_codes": ["26"]
+    },
+    {
+      "id": "sevastopol",
+      "name_ua": "м. Севастополь",
+      "letter_codes": ["CH", "IH", "OH", "PH"],
+      "digital_codes": ["27"]
+    }
+  ],
+  "flat_allowed_letter_codes": [
+    "AK",
+    "MA",
+    "TK",
+    "MK",
+    "AB",
+    "KB",
+    "IM",
+    "PI",
+    "AC",
+    "KC",
+    "CM",
+    "TC",
+    "AE",
+    "KE",
+    "PP",
+    "MI",
+    "AH",
+    "KH",
+    "TH",
+    "MH",
+    "AM",
+    "KM",
+    "TM",
+    "MB",
+    "AO",
+    "KO",
+    "MT",
+    "MO",
+    "AR",
+    "KR",
+    "TP",
+    "MP",
+    "AT",
+    "KT",
+    "TO",
+    "XC",
+    "AI",
+    "KI",
+    "TI",
+    "EE",
+    "AA",
+    "KA",
+    "TT",
+    "KK",
+    "BA",
+    "HA",
+    "XA",
+    "EA",
+    "BB",
+    "HB",
+    "EP",
+    "EB",
+    "BC",
+    "HC",
+    "CC",
+    "EC",
+    "BE",
+    "HE",
+    "XE",
+    "XH",
+    "BH",
+    "HH",
+    "OO",
+    "EH",
+    "BI",
+    "HI",
+    "XI",
+    "EI",
+    "BK",
+    "HK",
+    "XK",
+    "EK",
+    "BM",
+    "HM",
+    "XM",
+    "EM",
+    "BO",
+    "HO",
+    "XO",
+    "EO",
+    "AX",
+    "KX",
+    "XX",
+    "EX",
+    "BT",
+    "HT",
+    "XT",
+    "ET",
+    "BX",
+    "HX",
+    "OX",
+    "PX",
+    "CA",
+    "IA",
+    "OA",
+    "PA",
+    "CB",
+    "IB",
+    "OB",
+    "PB",
+    "CE",
+    "IE",
+    "OE",
+    "PE",
+    "CH",
+    "IH",
+    "OH",
+    "PH"
+  ]
+}
