@@ -15,6 +15,7 @@ import {
   removeImage,
   report,
   setCover,
+  setVin,
   update,
   view,
 } from './listings.controller.js';
@@ -66,3 +67,5 @@ listingsRouter.post(
 );
 
 listingsRouter.post('/:id/view', optionalAuth, viewLimiter, view);
+
+listingsRouter.patch('/:id/vin', requireAuth, setVin);

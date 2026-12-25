@@ -3,16 +3,15 @@ import type { Request, Response } from 'express';
 import { HttpError } from '../../lib/http-error.js';
 import { getViewer } from '../../lib/viewer.js';
 import { reportListing } from './listings.reports.js';
-import type {
-  CreateListingInput,
-  ModerateListingInput,
-  ReportListingInput,
-  UpdateListingInput,
-} from './listings.schemas.js';
 import {
+  type CreateListingInput,
   listingImageParamsSchema,
   listingParamsSchema,
   listListingsQuerySchema,
+  type ModerateListingInput,
+  type ReportListingInput,
+  type UpdateListingInput,
+  vinStatusSchema,
 } from './listings.schemas.js';
 import {
   addListingImages,
@@ -25,6 +24,7 @@ import {
   moderateListing,
   registerView,
   setCoverImage,
+  setVinStatus,
   updateListing,
 } from './listings.service.js';
 
@@ -163,4 +163,15 @@ export async function view(req: Request, res: Response) {
 
   const result = await registerView(id, viewerKey);
   res.json(result);
+}
+
+export async function setVin(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const { id } = listingParamsSchema.parse(req.params);
+  const { status } = vinStatusSchema.parse(req.body);
+  const vinCheck = await setVinStatus(id, status, req.user);
+  res.json({ vinCheck });
 }
