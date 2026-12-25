@@ -151,4 +151,27 @@ describe('створення оголошення', () => {
     expect(res.status).toBe(400);
     expect(res.body.errors.transmission).toBeDefined();
   });
+  it('невалідний номер дає 400', async () => {
+    const user = await createUser('plate1@test.com');
+
+    const res = await request(app)
+      .post('/api/v1/listings')
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({ ...carBody, plateNumber: 'AA0000BB' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.plateNumber).toBeDefined();
+  });
+
+  it('номер у нижньому регістрі з пробілами нормалізується', async () => {
+    const user = await createUser('plate2@test.com');
+
+    const res = await request(app)
+      .post('/api/v1/listings')
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({ ...carBody, plateNumber: 'ka 1234 bb' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.listing.plateNumber).toBe('KA1234BB');
+  });
 });
