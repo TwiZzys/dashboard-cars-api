@@ -164,3 +164,29 @@ describe('публічний список показує тільки ACTIVE', (
     expect(res.body.items[0].status).toBe('ACTIVE');
   });
 });
+
+describe('валідація фільтрів', () => {
+  it('minPrice більше maxPrice дає 400', async () => {
+    const res = await request(app)
+      .get('/api/v1/listings')
+      .query({ minPrice: 100, maxPrice: 10 });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('minYear раніше 1990 дає 400', async () => {
+    const res = await request(app)
+      .get('/api/v1/listings')
+      .query({ minYear: 1 });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('minYear більше maxYear дає 400', async () => {
+    const res = await request(app)
+      .get('/api/v1/listings')
+      .query({ minYear: 2020, maxYear: 2010 });
+
+    expect(res.status).toBe(400);
+  });
+});
