@@ -9,6 +9,7 @@ import {
   listingParamsSchema,
   listListingsQuerySchema,
   type ModerateListingInput,
+  pageQuerySchema,
   type ReportListingInput,
   type UpdateListingInput,
   vinStatusSchema,
@@ -60,9 +61,7 @@ export async function moderationQueue(req: Request, res: Response) {
     throw new HttpError(403, 'Moderators only');
   }
 
-  const { page, limit } = listListingsQuerySchema
-    .pick({ page: true, limit: true })
-    .parse(req.query);
+  const { page, limit } = pageQuerySchema.parse(req.query);
   const items = await listModerationQueue(page, limit);
   res.json({ items });
 }
