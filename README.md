@@ -214,7 +214,7 @@ yarn prisma validate                    # перевірити схему
 | GET    | `/api/v1/settlements?q=...`            | публічний       | пошук населених пунктів (від 2 символів, до 20 результатів)                                                |
 | GET    | `/api/v1/settlements/oblasts`          | публічний       | список областей                                                                                            |
 | GET    | `/api/v1/listings`                     | публічний       | список активних оголошень з обкладинкою і фільтрами                                                        |
-| GET    | `/api/v1/listings/moderation`          | модератор/адмін | список прихованих оголошень                                                                                |
+| GET    | `/api/v1/listings/moderation`          | модератор/адмін | список прихованих оголошень (параметри `page` і `limit` з тими ж межами, що в списку)                      |
 | GET    | `/api/v1/listings/:id`                 | публічний       | одне оголошення з контактами автора (приховані лише для модерації)                                         |
 | POST   | `/api/v1/listings`                     | з токеном       | створити оголошення (див. «Поля оголошення»)                                                               |
 | PATCH  | `/api/v1/listings/:id`                 | автор або адмін | змінити оголошення (будь-які поля, крім статусу `HIDDEN`)                                                  |
@@ -262,6 +262,16 @@ curl -X POST localhost:3000/api/v1/auth/login \
 Якщо `isImported = true`, обов'язкова країна пригону `importCountry`. Прапорець `isCustomsCleared` (розмитнено) має сенс лише для пригнаних авто.
 
 Необов'язкові: `color`, `isNew` (нове або вживане), `hasGasEquipment` (ГБО), `currency` (за замовчуванням `USD`).
+
+Межі значень (однакові для створення і фільтрів):
+
+- `year`, `minYear`, `maxYear`: від 1990 до поточного року + 1;
+- `price`, `minPrice`, `maxPrice`: від 0 (для `price` від 1) до 100 000 000;
+- `mileage`: від 0 до 3 000 000;
+- `engineVolume`: до 20 000 см³; `batteryRange`: до 2 000 км;
+- `settlementCode`: до 20 символів.
+
+Помилки валідації повертаються в полі `errors` по полях. Тексти в `errors` англійські (наприклад, `Invalid Ukrainian plate number`, `Required for cars`), тому фронт має мапити їх на українські повідомлення.
 
 ### Перегляди
 
@@ -339,18 +349,20 @@ curl -X POST localhost:3000/api/v1/auth/login \
 
 | Параметр               | Опис                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------- |
-| `page`                 | сторінка, від 1 (за замовчуванням 1)                                              |
+| `page`                 | сторінка, від 1 до 10 000 (за замовчуванням 1)                                    |
 | `limit`                | оголошень на сторінці, від 1 до 50 (за замовчуванням 20)                          |
 | `brand`                | марка, без урахування регістру                                                    |
 | `model`                | модель, без урахування регістру                                                   |
-| `settlementCode`       | населений пункт з довідника                                                       |
+| `settlementCode`       | населений пункт з довідника (до 20 символів)                                      |
 | `category`             | `CAR`, `MOTORCYCLE`, `TRUCK`, `BUS`                                               |
-| `minPrice`, `maxPrice` | діапазон ціни                                                                     |
-| `minYear`, `maxYear`   | діапазон року випуску                                                             |
+| `minPrice`, `maxPrice` | діапазон ціни, від 0 до 100 000 000; `minPrice` не більше `maxPrice`              |
+| `minYear`, `maxYear`   | діапазон року випуску, від 1990 до поточного року + 1; `minYear` не більше `maxYear` |
 | `fuelType`             | `PETROL`, `DIESEL`, `GAS`, `HYBRID`, `ELECTRIC`                                   |
 | `transmission`         | `MANUAL`, `AUTOMATIC`                                                             |
 | `bodyType`             | `SEDAN`, `HATCHBACK`, `WAGON`, `SUV`, `COUPE`, `CONVERTIBLE`, `MINIVAN`, `PICKUP` |
 | `sort`                 | `newest` (за замовчуванням), `price_asc`, `price_desc`, `year_desc`, `mileage_asc` |
+
+Якщо `minPrice` більше `maxPrice` або `minYear` більше `maxYear`, відповідь `400`.
 
 У списку лише оголошення зі статусом `ACTIVE`: статуси `SOLD`, `ARCHIVED` і `HIDDEN` публічно не показуються. Відповідь містить `items` і `meta` (`page`, `limit`, `total`, `totalPages`).
 
