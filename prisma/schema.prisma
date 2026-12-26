@@ -75,6 +75,45 @@ enum VinStatus {
   REJECTED
 }
 
+enum DealerBrand {
+  VOLKSWAGEN
+  TOYOTA
+  RENAULT
+  SKODA
+  BMW
+  MERCEDES_BENZ
+  FORD
+  HYUNDAI
+  KIA
+  MAZDA
+  NISSAN
+  AUDI
+  OPEL
+  PEUGEOT
+  HONDA
+  LEXUS
+  SUBARU
+  MITSUBISHI
+  VOLVO
+  CHEVROLET
+  DACIA
+  CITROEN
+  FIAT
+  SEAT
+  SUZUKI
+  TESLA
+  BYD
+  CHERY
+  GEELY
+  LADA
+}
+
+enum DealerStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 model User {
   id                  Int                  @id @default(autoincrement())
   email               String               @unique
@@ -88,6 +127,7 @@ model User {
   listings            Listing[]
   reports             ListingReport[]
   passwordResetTokens PasswordResetToken[]
+  dealer              Dealer?
 
   @@map("users")
 }
@@ -192,6 +232,7 @@ model Settlement {
   raion    String?
   hromada  String?
   listings Listing[]
+  dealers  Dealer[]
 
   @@index([name])
   @@map("settlements")
@@ -220,4 +261,22 @@ model VinCheck {
   updatedAt  DateTime  @updatedAt
 
   @@map("vin_checks")
+}
+
+model Dealer {
+  id              Int           @id @default(autoincrement())
+  userId          Int           @unique
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  settlementCode  String
+  settlement      Settlement    @relation(fields: [settlementCode], references: [code])
+  brands          DealerBrand[]
+  status          DealerStatus  @default(PENDING)
+  rejectionReason String?
+  verifiedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status, settlementCode])
+  @@map("dealers")
 }
