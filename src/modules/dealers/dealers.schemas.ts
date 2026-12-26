@@ -31,3 +31,24 @@ export const listDealersQuerySchema = pageQuerySchema.extend({
 });
 
 export type ListDealersQuery = z.infer<typeof listDealersQuerySchema>;
+
+export const dealerParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export const setDealerStatusSchema = z
+  .object({
+    status: z.enum(['VERIFIED', 'REJECTED']),
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status === 'REJECTED' && !data.reason) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['reason'],
+        message: 'Rejection reason is required',
+      });
+    }
+  });
+
+export type SetDealerStatusInput = z.infer<typeof setDealerStatusSchema>;
