@@ -1,0 +1,33 @@
+import { z } from 'zod';
+
+import { DealerBrand } from '../../generated/prisma/client.js';
+import { pageQuerySchema } from '../listings/listings.schemas.js';
+
+export const createDealerSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  settlementCode: z.string().trim().min(2).max(20),
+  brands: z
+    .array(z.enum(DealerBrand))
+    .min(1)
+    .refine((val) => new Set(val).size === val.length, {
+      message: 'Brands must not repeat',
+    }),
+});
+
+export type CreateDealerInput = z.infer<typeof createDealerSchema>;
+
+export const updateDealerSchema = createDealerSchema
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field is required',
+    path: ['body'],
+  });
+
+export type UpdateDealerInput = z.infer<typeof updateDealerSchema>;
+
+export const listDealersQuerySchema = pageQuerySchema.extend({
+  settlementCode: z.string().trim().min(1).max(20).optional(),
+  brand: z.enum(DealerBrand).optional(),
+});
+
+export type ListDealersQuery = z.infer<typeof listDealersQuerySchema>;
