@@ -175,6 +175,18 @@ describe('створення оголошення', () => {
     expect(res.status).toBe(201);
     expect(res.body.listing.plateNumber).toBe('KA1234BB');
   });
+
+  it('settlementCode довший за 20 символів дає 400', async () => {
+    const user = await createUser('code1@test.com');
+
+    const res = await request(app)
+      .post('/api/v1/listings')
+      .set('Authorization', `Bearer ${user.token}`)
+      .send({ ...carBody, settlementCode: 'X'.repeat(21) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.settlementCode).toBeDefined();
+  });
 });
 
 describe('оновлення оголошення і номер', () => {
