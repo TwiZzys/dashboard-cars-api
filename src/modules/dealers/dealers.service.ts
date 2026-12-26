@@ -94,13 +94,17 @@ export async function setDealerStatus(
   if (status === 'VERIFIED') {
     return prisma.dealer.update({
       where: { id },
-      data: { verifiedAt: new Date(), rejectionReason: null },
+      data: {
+        status: 'VERIFIED',
+        verifiedAt: new Date(),
+        rejectionReason: null,
+      },
     });
   }
 
   return prisma.dealer.update({
     where: { id },
-    data: { verifiedAt: null, rejectionReason: reason },
+    data: { status: 'REJECTED', verifiedAt: null, rejectionReason: reason },
   });
 }
 
