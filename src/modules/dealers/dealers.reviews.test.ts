@@ -169,3 +169,58 @@ describe('відгуки салону', () => {
     expect(res.body.summary.avgRating).toBeNull();
   });
 });
+
+describe('рейтинг у картці салону', () => {
+  beforeEach(resetAll);
+
+  it('деталі салону містять avgRating і reviewsCount', async () => {
+    const owner = await createUser('rev-owner8@test.com');
+    const a1 = await createUser('rev-author8a@test.com');
+    const a2 = await createUser('rev-author8b@test.com');
+    const dealer = await createDealer(owner.user.id, 'VERIFIED');
+
+    await request(app)
+      .post(`/api/v1/dealers/${dealer.id}/reviews`)
+      .set('Authorization', `Bearer ${a1.token}`)
+      .send({ rating: 5 });
+    await request(app)
+      .post(`/api/v1/dealers/${dealer.id}/reviews`)
+      .set('Authorization', `Bearer ${a2.token}`)
+      .send({ rating: 3 });
+
+    const res = await request(app).get(`/api/v1/dealers/${dealer.id}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.dealer.avgRating).toBe(4);
+    expect(res.body.dealer.reviewsCount).toBe(2);
+  });
+
+  it('у списку салонів є avgRating і reviewsCount', async () => {
+    const owner = await createUser('rev-owner9@test.com');
+    const author = await createUser('rev-author9@test.com');
+    const dealer = await createDealer(owner.user.id, 'VERIFIED');
+
+    await request(app)
+      .post(`/api/v1/dealers/${dealer.id}/reviews`)
+      .set('Authorization', `Bearer ${author.token}`)
+      .send({ rating: 4 });
+
+    const res = await request(app).get('/api/v1/dealers');
+    const item = res.body.items.find((d: { id: number }) => d.id === dealer.id);
+
+    expect(res.status).toBe(200);
+    expect(item.avgRating).toBe(4);
+    expect(item.reviewsCount).toBe(1);
+  });
+
+  it('салон без відгуків у списку має avgRating null і reviewsCount 0', async () => {
+    const owner = await createUser('rev-owner10@test.com');
+    const dealer = await createDealer(owner.user.id, 'VERIFIED');
+
+    const res = await request(app).get('/api/v1/dealers');
+    const item = res.body.items.find((d: { id: number }) => d.id === dealer.id);
+
+    expect(item.avgRating).toBeNull();
+    expect(item.reviewsCount).toBe(0);
+  });
+});
