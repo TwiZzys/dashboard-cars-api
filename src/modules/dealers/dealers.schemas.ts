@@ -52,3 +52,15 @@ export const setDealerStatusSchema = z
   });
 
 export type SetDealerStatusInput = z.infer<typeof setDealerStatusSchema>;
+
+const createDealerReviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  text: z
+    .string()
+    .trim()
+    .max(1000)
+    .transform((text) => (text ? text : undefined))
+    .optional(),
+});
+
+export type CreateDealerReviewInput = z.infer<typeof createDealerReviewSchema>;
