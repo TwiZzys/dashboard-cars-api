@@ -139,7 +139,7 @@ export async function listDealers(query: ListDealersQuery) {
     brands: query.brand ? { has: query.brand } : undefined,
   };
 
-  const [items, total] = await prisma.$transaction([
+  const [dealers, total] = await prisma.$transaction([
     prisma.dealer.findMany({
       where,
       orderBy: [{ name: 'asc' }, { id: 'desc' }],
@@ -149,6 +149,24 @@ export async function listDealers(query: ListDealersQuery) {
     }),
     prisma.dealer.count({ where }),
   ]);
+
+  const ids = dealers.map((d) => d.id);
+
+  const groups = await prisma.dealerReview.groupBy({
+    by: ['dealerId'],
+    where: { dealerId: { in: ids } },
+    _avg: { rating: true },
+    _count: { _all: true },
+  });
+
+  const items = dealers.map((dealer) => {
+    const group = groups.find((g) => g.dealerId === dealer.id);
+    return {
+      ...dealer,
+      avgRating: group?._avg.rating ?? null,
+      reviewsCount: group?._count._all ?? 0,
+    };
+  });
 
   return {
     items,
@@ -178,7 +196,9 @@ export async function getDealerById(
     throw new HttpError(404, 'Dealer not found');
   }
 
-  return dealer;
+  const summary = await getRatingSummary(dealer.id);
+
+  return { ...dealer, ...summary };
 }
 
 export async function createDealerReview(
