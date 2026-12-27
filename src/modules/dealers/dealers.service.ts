@@ -8,6 +8,29 @@ import type {
   UpdateDealerInput,
 } from './dealers.schemas.js';
 
+export async function getDealerForReview(id: number) {
+  const dealer = await prisma.dealer.findUnique({ where: { id } });
+
+  if (dealer?.status !== 'VERIFIED') {
+    throw new HttpError(404, 'Dealer not found');
+  }
+
+  return dealer;
+}
+
+export async function getRatingSummary(dealerId: number) {
+  const result = await prisma.dealerReview.aggregate({
+    where: { dealerId },
+    _avg: { rating: true },
+    _count: { _all: true },
+  });
+
+  return {
+    avgRating: result._avg.rating,
+    reviewsCount: result._count._all,
+  };
+}
+
 export async function createDealer(userId: number, input: CreateDealerInput) {
   const existing = await prisma.dealer.findUnique({
     where: { userId },
@@ -158,23 +181,11 @@ export async function getDealerById(
   return dealer;
 }
 
-export const getDealerForReview = async (id: number) => {
-  const dealer = await prisma.dealer.findUnique({
-    where: { id },
-  });
-
-  if (dealer?.status !== 'VERIFIED') {
-    throw new HttpError(404, 'Dealer not found');
-  }
-
-  return dealer;
-};
-
-export const createDealerReview = async (
+export async function createDealerReview(
   dealerId: number,
   authorId: number,
   input: CreateDealerReviewInput,
-) => {
+) {
   const dealer = await getDealerForReview(dealerId);
 
   if (dealer.userId === authorId) {
@@ -186,7 +197,6 @@ export const createDealerReview = async (
       data: { ...input, dealerId, authorId },
     });
   } catch (err) {
-    // Дубль: користувач уже залишив відгук цьому салону
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === 'P2002'
@@ -195,10 +205,33 @@ export const createDealerReview = async (
     }
     throw err;
   }
-};
+}
 
-// listReviews(dealerId, query): перевіряє салон через ту саму функцію, потім повертає відгуки з пагінацією (сортування від нових до старих), з items і meta як в інших списках.
-// getRatingSummary(dealerId): рахує avgRating і reviewsCount через агрегацію по dealerReview (середнє по полю rating і кількість). Якщо відгуків немає, avgRating має бути null, а не 0.
-// Додавання рейтингу до салону: або окремо в getDealerById і в списку салонів, або як окремий ендпоінт. Для першої версії краще додати в getDealerById і в listDealers, щоб фронт одразу бачив рейтинг у картці.
-//
-//   Після кожної функції перевіряй yarn tsc --noEmit. Почни з кроку 1 і скинь, якщо щось незрозуміло.
+export async function listDealerReviews(
+  dealerId: number,
+  query: { page: number; limit: number },
+) {
+  await getDealerForReview(dealerId);
+
+  const where = { dealerId };
+
+  const [items, total] = await prisma.$transaction([
+    prisma.dealerReview.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (query.page - 1) * query.limit,
+      take: query.limit,
+    }),
+    prisma.dealerReview.count({ where }),
+  ]);
+
+  return {
+    items,
+    meta: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
+}
