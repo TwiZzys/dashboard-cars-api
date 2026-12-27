@@ -248,3 +248,43 @@ describe('модерація статусу', () => {
     expect(restore.status).toBe(200);
   });
 });
+
+describe('галерея фото в деталях оголошення', () => {
+  beforeEach(resetAll);
+
+  it('без фото images є порожнім масивом', async () => {
+    const owner = await createUser('gallery1@test.com');
+    const listing = await prisma.listing.create({
+      data: { ...listingBody, userId: owner.user.id },
+    });
+
+    const res = await request(app).get(`/api/v1/listings/${listing.id}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.listing.images).toEqual([]);
+    expect(res.body.listing.listingImages).toBeUndefined();
+  });
+
+  it('фото віддаються за position і мають sources', async () => {
+    const owner = await createUser('gallery2@test.com');
+    const listing = await prisma.listing.create({
+      data: { ...listingBody, userId: owner.user.id },
+    });
+    await prisma.listingImage.create({
+      data: { key: `${listing.id}/second`, position: 1, listingId: listing.id },
+    });
+    await prisma.listingImage.create({
+      data: { key: `${listing.id}/first`, position: 0, listingId: listing.id },
+    });
+
+    const res = await request(app).get(`/api/v1/listings/${listing.id}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.listing.images).toHaveLength(2);
+    expect(res.body.listing.images[0].position).toBe(0);
+    expect(res.body.listing.images[1].position).toBe(1);
+    expect(res.body.listing.images[0].sources.fallback).toContain(
+      `${listing.id}/first.jpg`,
+    );
+  });
+});

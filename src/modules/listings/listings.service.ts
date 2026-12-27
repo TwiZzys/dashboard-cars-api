@@ -68,6 +68,9 @@ export async function getListingById(
     include: {
       user: { select: { id: true, name: true, phone: true } },
       settlement: true,
+      listingImages: {
+        orderBy: { position: 'asc' },
+      },
     },
   });
 
@@ -77,7 +80,16 @@ export async function getListingById(
     throw new HttpError(404, 'Listing not found');
   }
 
-  return listing;
+  const { listingImages, ...rest } = listing;
+
+  return {
+    ...rest,
+    images: listingImages.map((img) => ({
+      id: img.id,
+      position: img.position,
+      sources: imageSources(img.key),
+    })),
+  };
 }
 
 const orderByMap = {
