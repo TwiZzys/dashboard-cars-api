@@ -114,6 +114,13 @@ enum DealerStatus {
   REJECTED
 }
 
+enum ReportReason {
+  SPAM
+  FRAUD
+  WRONG_INFO
+  OTHER
+}
+
 model User {
   id                  Int                  @id @default(autoincrement())
   email               String               @unique
@@ -129,6 +136,9 @@ model User {
   passwordResetTokens PasswordResetToken[]
   dealer              Dealer?
   dealerReviews       DealerReview[]
+  conversations       Conversation[]
+  messages            Message[]
+  messageReports      MessageReport[]
 
   @@map("users")
 }
@@ -172,6 +182,7 @@ model Listing {
   listingReports ListingReport[]
   listingViews   ListingView[]
   vinCheck       VinCheck?
+  conversations  Conversation[]
 
   @@index([status, createdAt])
   @@index([brand, model])
@@ -190,13 +201,6 @@ model ListingImage {
 
   @@index([listingId, position])
   @@map("listing_images")
-}
-
-enum ReportReason {
-  SPAM
-  FRAUD
-  WRONG_INFO
-  OTHER
 }
 
 model ListingReport {
@@ -295,4 +299,47 @@ model DealerReview {
 
   @@unique([dealerId, authorId])
   @@map("dealer_reviews")
+}
+
+model Conversation {
+  id        Int       @id @default(autoincrement())
+  listingId Int
+  listing   Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyerId   Int
+  buyer     User      @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  messages  Message[]
+
+  @@unique([listingId, buyerId])
+  @@map("conversations")
+}
+
+model Message {
+  id             Int             @id @default(autoincrement())
+  conversationId Int
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       Int
+  sender         User            @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  text           String
+  readAt         DateTime?
+  editedAt       DateTime?
+  createdAt      DateTime        @default(now())
+  reports        MessageReport[]
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+model MessageReport {
+  id        Int          @id @default(autoincrement())
+  messageId Int
+  message   Message      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason    ReportReason
+  createdAt DateTime     @default(now())
+
+  @@unique([messageId, userId])
+  @@map("message_reports")
 }
