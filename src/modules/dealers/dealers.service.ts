@@ -215,7 +215,7 @@ export async function listDealerReviews(
 
   const where = { dealerId };
 
-  const [items, total] = await prisma.$transaction([
+  const [items, total, summary] = await prisma.$transaction([
     prisma.dealerReview.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -223,10 +223,19 @@ export async function listDealerReviews(
       take: query.limit,
     }),
     prisma.dealerReview.count({ where }),
+    prisma.dealerReview.aggregate({
+      where,
+      _avg: { rating: true },
+      _count: { _all: true },
+    }),
   ]);
 
   return {
     items,
+    summary: {
+      avgRating: summary._avg.rating,
+      reviewsCount: summary._count._all,
+    },
     meta: {
       page: query.page,
       limit: query.limit,
