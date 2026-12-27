@@ -4,13 +4,16 @@ import { optionalAuth, requireAuth } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
 import {
   create,
+  createReview,
   getOne,
   list,
+  listReviews,
   setStatus,
   submit,
   update,
 } from './dealers.controller.js';
 import {
+  createDealerReviewSchema,
   createDealerSchema,
   setDealerStatusSchema,
   updateDealerSchema,
@@ -34,3 +37,11 @@ dealersRouter.patch(
   validateBody(setDealerStatusSchema),
   setStatus,
 );
+
+dealersRouter.post(
+  '/:id/reviews',
+  requireAuth,
+  validateBody(createDealerReviewSchema),
+  createReview,
+);
+dealersRouter.get('/:id/reviews', listReviews);

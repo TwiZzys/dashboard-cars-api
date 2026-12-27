@@ -1,8 +1,10 @@
 import type { Request, Response } from 'express';
 
 import { HttpError } from '../../lib/http-error.js';
+import { pageQuerySchema } from '../listings/listings.schemas.js';
 import {
   type CreateDealerInput,
+  createDealerReviewSchema,
   dealerParamsSchema,
   listDealersQuerySchema,
   setDealerStatusSchema,
@@ -10,7 +12,9 @@ import {
 } from './dealers.schemas.js';
 import {
   createDealer,
+  createDealerReview,
   getDealerById,
+  listDealerReviews,
   listDealers,
   setDealerStatus,
   submitDealer,
@@ -74,4 +78,21 @@ export async function submit(req: Request, res: Response) {
   const { id } = dealerParamsSchema.parse(req.params);
   const dealer = await submitDealer(id, req.user);
   res.json({ dealer });
+}
+
+export async function createReview(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const { id } = dealerParamsSchema.parse(req.params);
+  const input = createDealerReviewSchema.parse(req.body);
+  const review = await createDealerReview(id, req.user.userId, input);
+  res.status(201).json({ review });
+}
+export async function listReviews(req: Request, res: Response) {
+  const { id } = dealerParamsSchema.parse(req.params);
+  const { page, limit } = pageQuerySchema.parse(req.query);
+  const result = await listDealerReviews(id, { page, limit });
+  res.json(result);
 }
