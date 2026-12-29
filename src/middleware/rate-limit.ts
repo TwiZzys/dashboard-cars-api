@@ -1,4 +1,4 @@
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 // у тестах ліміт вимкнений, якщо явно не ввімкнено RATE_LIMIT_TEST=on
 const skipInTests = () =>
@@ -38,5 +38,17 @@ export const sensitiveLimiter = rateLimit({
 export const viewLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 60,
+  skip: skipInTests,
+});
+
+// ліміт на відправку повідомлень: ключ по користувачу, без токена — по IP
+export const messageLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) =>
+    req.user ? `user:${req.user.userId}` : ipKeyGenerator(req.ip ?? ''),
+  message: { message: 'Too many messages, try again later' },
   skip: skipInTests,
 });
