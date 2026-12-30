@@ -9,6 +9,7 @@ import {
   reportMessageSchema,
 } from './chat.schemas.js';
 import {
+  countUnreadMessages,
   getOrCreateConversation,
   listConversations,
   listMessages,
@@ -78,4 +79,13 @@ export async function reportChatMessage(req: Request, res: Response) {
   const { reason } = reportMessageSchema.parse(req.body);
   const report = await reportMessage(id, req.user.userId, reason);
   res.status(201).json({ report });
+}
+
+export async function getUnreadCount(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required');
+  }
+
+  const count = await countUnreadMessages(req.user.userId);
+  res.json({ count });
 }

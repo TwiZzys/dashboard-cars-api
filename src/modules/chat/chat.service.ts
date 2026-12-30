@@ -185,3 +185,14 @@ export async function reportMessage(
     throw err;
   }
 }
+
+export async function countUnreadMessages(userId: number) {
+  const where: Prisma.MessageWhereInput = {
+    readAt: null,
+    senderId: { not: userId },
+    conversation: {
+      OR: [{ buyerId: userId }, { listing: { userId } }],
+    },
+  };
+  return await prisma.message.count({ where });
+}

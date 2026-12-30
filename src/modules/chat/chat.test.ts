@@ -328,3 +328,84 @@ describe('скарги на повідомлення', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('лічильник непрочитаних', () => {
+  beforeEach(resetAll);
+
+  it('покупець бачить непрочитане повідомлення від продавця', async () => {
+    const seller = await createUser('chat-seller14@test.com');
+    const buyer = await createUser('chat-buyer14@test.com');
+    const listing = await createListing(seller.user.id);
+    const conversation = await prisma.conversation.create({
+      data: { listingId: listing.id, buyerId: buyer.user.id },
+    });
+    await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        senderId: seller.user.id,
+        text: 'Так, є в наявності',
+      },
+    });
+
+    const res = await request(app)
+      .get('/api/v1/conversations/unread-count')
+      .set('Authorization', `Bearer ${buyer.token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.count).toBe(1);
+  });
+
+  it('після прочитання лічильник стає 0', async () => {
+    const seller = await createUser('chat-seller15@test.com');
+    const buyer = await createUser('chat-buyer15@test.com');
+    const listing = await createListing(seller.user.id);
+    const conversation = await prisma.conversation.create({
+      data: { listingId: listing.id, buyerId: buyer.user.id },
+    });
+    await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        senderId: seller.user.id,
+        text: 'Є питання',
+      },
+    });
+
+    await request(app)
+      .patch(`/api/v1/conversations/${conversation.id}/read`)
+      .set('Authorization', `Bearer ${buyer.token}`);
+
+    const res = await request(app)
+      .get('/api/v1/conversations/unread-count')
+      .set('Authorization', `Bearer ${buyer.token}`);
+
+    expect(res.body.count).toBe(0);
+  });
+
+  it('власні повідомлення не потрапляють у лічильник', async () => {
+    const seller = await createUser('chat-seller16@test.com');
+    const buyer = await createUser('chat-buyer16@test.com');
+    const listing = await createListing(seller.user.id);
+    const conversation = await prisma.conversation.create({
+      data: { listingId: listing.id, buyerId: buyer.user.id },
+    });
+    await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        senderId: buyer.user.id,
+        text: 'Привіт',
+      },
+    });
+
+    const res = await request(app)
+      .get('/api/v1/conversations/unread-count')
+      .set('Authorization', `Bearer ${buyer.token}`);
+
+    expect(res.body.count).toBe(0);
+  });
+
+  it('без токена лічильник дає 401', async () => {
+    const res = await request(app).get('/api/v1/conversations/unread-count');
+
+    expect(res.status).toBe(401);
+  });
+});

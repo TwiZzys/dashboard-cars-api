@@ -7,6 +7,7 @@ import {
   createConversation,
   getConversations,
   getMessages,
+  getUnreadCount,
   postMessage,
   readMessages,
   reportChatMessage,
@@ -17,6 +18,7 @@ export const chatRouter = Router();
 
 chatRouter.post('/listings/:id/conversations', requireAuth, createConversation);
 chatRouter.get('/conversations', requireAuth, getConversations);
+chatRouter.get('/conversations/unread-count', requireAuth, getUnreadCount);
 chatRouter.get('/conversations/:id/messages', requireAuth, getMessages);
 chatRouter.post(
   '/conversations/:id/messages',
