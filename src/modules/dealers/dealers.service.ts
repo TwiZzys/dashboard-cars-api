@@ -132,22 +132,41 @@ export async function setDealerStatus(
   });
 }
 
+function getDealerOrderBy(
+  sort: ListDealersQuery['sort'],
+): Prisma.DealerOrderByWithRelationInput[] {
+  switch (sort) {
+    case 'name':
+      return [{ name: 'asc' }, { id: 'desc' }];
+    case 'city':
+      return [{ settlement: { name: 'asc' } }, { name: 'asc' }, { id: 'desc' }];
+    default:
+      return [
+        { reviewsCount: 'desc' },
+        { avgRating: { sort: 'desc', nulls: 'last' } },
+        { name: 'asc' },
+        { id: 'desc' },
+      ];
+  }
+}
+
 export async function listDealers(query: ListDealersQuery) {
   const where: Prisma.DealerWhereInput = {
     status: 'VERIFIED',
     settlementCode: query.settlementCode,
     brands: query.brand ? { has: query.brand } : undefined,
+    ...(query.q && {
+      OR: [
+        { name: { contains: query.q, mode: 'insensitive' } },
+        { settlement: { name: { contains: query.q, mode: 'insensitive' } } },
+      ],
+    }),
   };
 
   const [items, total] = await prisma.$transaction([
     prisma.dealer.findMany({
       where,
-      orderBy: [
-        { reviewsCount: 'desc' },
-        { avgRating: { sort: 'desc', nulls: 'last' } },
-        { name: 'asc' },
-        { id: 'desc' },
-      ],
+      orderBy: getDealerOrderBy(query.sort),
       skip: (query.page - 1) * query.limit,
       take: query.limit,
       include: { settlement: true },

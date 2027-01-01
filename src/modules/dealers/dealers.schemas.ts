@@ -28,6 +28,8 @@ export type UpdateDealerInput = z.infer<typeof updateDealerSchema>;
 export const listDealersQuerySchema = pageQuerySchema.extend({
   settlementCode: z.string().trim().min(1).max(20).optional(),
   brand: z.enum(DealerBrand).optional(),
+  q: z.string().trim().min(2).max(100).optional(),
+  sort: z.enum(['rating', 'name', 'city']).default('rating'),
 });
 
 export type ListDealersQuery = z.infer<typeof listDealersQuerySchema>;
@@ -64,3 +66,8 @@ export const createDealerReviewSchema = z.object({
 });
 
 export type CreateDealerReviewInput = z.infer<typeof createDealerReviewSchema>;
+
+//  q: необов'язковий рядок, обрізаний пробіли, мінімум 2 символи, максимум 100. Порожній після обрізання або коротший за 2 символи має давати 400, як у пошуку довідника.
+// sort: одне з трьох значень: rating (за замовчуванням), name, city.
+//
+//   Обидва поля записуй через той самий стиль, що settlementCode у тій самій схемі. Тип ListDealersQuery оновиться сам через z.infer.
