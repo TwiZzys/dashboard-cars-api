@@ -18,19 +18,6 @@ export async function getDealerForReview(id: number) {
   return dealer;
 }
 
-export async function getRatingSummary(dealerId: number) {
-  const result = await prisma.dealerReview.aggregate({
-    where: { dealerId },
-    _avg: { rating: true },
-    _count: { _all: true },
-  });
-
-  return {
-    avgRating: result._avg.rating,
-    reviewsCount: result._count._all,
-  };
-}
-
 export async function createDealer(userId: number, input: CreateDealerInput) {
   const existing = await prisma.dealer.findUnique({
     where: { userId },
@@ -202,9 +189,7 @@ export async function getDealerById(
     throw new HttpError(404, 'Dealer not found');
   }
 
-  const summary = await getRatingSummary(dealer.id);
-
-  return { ...dealer, ...summary };
+  return dealer;
 }
 
 export async function createDealerReview(
@@ -255,11 +240,11 @@ export async function listDealerReviews(
   dealerId: number,
   query: { page: number; limit: number },
 ) {
-  await getDealerForReview(dealerId);
+  const dealer = await getDealerForReview(dealerId);
 
   const where = { dealerId };
 
-  const [items, total, summary] = await prisma.$transaction([
+  const [items, total] = await prisma.$transaction([
     prisma.dealerReview.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -267,18 +252,13 @@ export async function listDealerReviews(
       take: query.limit,
     }),
     prisma.dealerReview.count({ where }),
-    prisma.dealerReview.aggregate({
-      where,
-      _avg: { rating: true },
-      _count: { _all: true },
-    }),
   ]);
 
   return {
     items,
     summary: {
-      avgRating: summary._avg.rating,
-      reviewsCount: summary._count._all,
+      avgRating: dealer.avgRating,
+      reviewsCount: dealer.reviewsCount,
     },
     meta: {
       page: query.page,
