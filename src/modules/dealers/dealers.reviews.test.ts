@@ -8,6 +8,7 @@ import { hashPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
 
 const TEST_SETTLEMENT_CODE = 'UA_TEST_0601';
+const OTHER_SETTLEMENT_CODE = 'UA_TEST_0602';
 
 async function resetAll() {
   await prisma.dealerReview.deleteMany();
@@ -18,7 +19,7 @@ async function resetAll() {
   await prisma.passwordResetToken.deleteMany();
   await prisma.user.deleteMany();
   await prisma.settlement.deleteMany({
-    where: { code: TEST_SETTLEMENT_CODE },
+    where: { code: { in: [TEST_SETTLEMENT_CODE, OTHER_SETTLEMENT_CODE] } },
   });
   await prisma.settlement.create({
     data: {
@@ -231,11 +232,8 @@ describe('сортування списку салонів за рейтинго
     const a2 = await createUser('sort-a2@test.com');
     const a3 = await createUser('sort-a3@test.com');
 
-    // "Я" за назвою останній, але має найбільше відгуків
     const big = await createDealer(owner1.user.id, 'VERIFIED', 'Я Auto');
-    // один відгук на 5: за рейтингом вищий, але відгуків менше
     const single = await createDealer(owner2.user.id, 'VERIFIED', 'Alpha Auto');
-    // без відгуків
     const none = await createDealer(owner3.user.id, 'VERIFIED', 'Beta Auto');
 
     await leaveReview(big.id, a1.token, 5);
@@ -284,5 +282,101 @@ describe('сортування списку салонів за рейтинго
     expect(ids).toContain(d2.id);
     expect(ids).toContain(d3.id);
     expect(page1.body.items[0].id).toBe(d1.id);
+  });
+});
+
+describe('пошук і сортування списку салонів', () => {
+  beforeEach(resetAll);
+
+  it('q знаходить салон за назвою і за містом', async () => {
+    const owner1 = await createUser('search-owner1@test.com');
+    const owner2 = await createUser('search-owner2@test.com');
+    await createDealer(owner1.user.id, 'VERIFIED', 'Toyota Центр');
+    await createDealer(owner2.user.id, 'VERIFIED', 'Auto Park');
+
+    const byName = await request(app)
+      .get('/api/v1/dealers')
+      .query({ q: 'toyota' });
+    const byCity = await request(app)
+      .get('/api/v1/dealers')
+      .query({ q: 'тестове' });
+
+    expect(byName.status).toBe(200);
+    expect(byName.body.items.map((d: { name: string }) => d.name)).toEqual([
+      'Toyota Центр',
+    ]);
+    expect(byCity.body.meta.total).toBe(2);
+  });
+
+  it('q коротший за 2 символи дає 400', async () => {
+    const res = await request(app).get('/api/v1/dealers').query({ q: 'a' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.q).toBeDefined();
+  });
+
+  it("непідтверджений салон не з'являється навіть при збігу q", async () => {
+    const owner = await createUser('search-owner3@test.com');
+    await createDealer(owner.user.id, 'PENDING', 'Toyota Приховано');
+
+    const res = await request(app)
+      .get('/api/v1/dealers')
+      .query({ q: 'toyota' });
+
+    expect(res.body.meta.total).toBe(0);
+  });
+
+  it('sort=name сортує за назвою', async () => {
+    const o1 = await createUser('sortn-owner1@test.com');
+    const o2 = await createUser('sortn-owner2@test.com');
+    const o3 = await createUser('sortn-owner3@test.com');
+    await createDealer(o1.user.id, 'VERIFIED', 'Gamma');
+    await createDealer(o2.user.id, 'VERIFIED', 'Alpha');
+    await createDealer(o3.user.id, 'VERIFIED', 'Beta');
+
+    const res = await request(app)
+      .get('/api/v1/dealers')
+      .query({ sort: 'name' });
+
+    expect(res.body.items.map((d: { name: string }) => d.name)).toEqual([
+      'Alpha',
+      'Beta',
+      'Gamma',
+    ]);
+  });
+
+  it('sort=city сортує за назвою міста', async () => {
+    const o1 = await createUser('sortc-owner1@test.com');
+    const o2 = await createUser('sortc-owner2@test.com');
+    const otherCity = await prisma.settlement.create({
+      data: {
+        code: OTHER_SETTLEMENT_CODE,
+        name: 'Аїд',
+        type: 'CITY',
+        oblast: null,
+        raion: null,
+        hromada: null,
+      },
+    });
+    await createDealer(o1.user.id, 'VERIFIED', 'Zeta');
+    await prisma.dealer.create({
+      data: {
+        name: 'Yota',
+        settlementCode: otherCity.code,
+        brands: ['BMW'],
+        status: 'VERIFIED',
+        verifiedAt: new Date(),
+        userId: o2.user.id,
+      },
+    });
+
+    const res = await request(app)
+      .get('/api/v1/dealers')
+      .query({ sort: 'city' });
+
+    expect(res.body.items.map((d: { name: string }) => d.name)).toEqual([
+      'Yota',
+      'Zeta',
+    ]);
   });
 });
