@@ -3,9 +3,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { app } from '../../app.js';
 import { prisma } from '../../lib/prisma.js';
-import { createUser } from '../../test/helpers.js';
+import {
+  createDealer,
+  createUser,
+  DEALER_TEST_SETTLEMENT_CODE,
+  leaveReview,
+} from '../../test/helpers.js';
 
-const TEST_SETTLEMENT_CODE = 'UA_TEST_0601';
 const OTHER_SETTLEMENT_CODE = 'UA_TEST_0602';
 
 async function resetAll() {
@@ -17,11 +21,13 @@ async function resetAll() {
   await prisma.passwordResetToken.deleteMany();
   await prisma.user.deleteMany();
   await prisma.settlement.deleteMany({
-    where: { code: { in: [TEST_SETTLEMENT_CODE, OTHER_SETTLEMENT_CODE] } },
+    where: {
+      code: { in: [DEALER_TEST_SETTLEMENT_CODE, OTHER_SETTLEMENT_CODE] },
+    },
   });
   await prisma.settlement.create({
     data: {
-      code: TEST_SETTLEMENT_CODE,
+      code: DEALER_TEST_SETTLEMENT_CODE,
       name: 'Тестове відгуки',
       type: 'CITY',
       oblast: null,
@@ -29,30 +35,6 @@ async function resetAll() {
       hromada: null,
     },
   });
-}
-
-async function createDealer(
-  userId: number,
-  status: 'PENDING' | 'VERIFIED',
-  name = 'Review Dealer',
-) {
-  return prisma.dealer.create({
-    data: {
-      name,
-      settlementCode: TEST_SETTLEMENT_CODE,
-      brands: ['BMW'],
-      status,
-      verifiedAt: status === 'VERIFIED' ? new Date() : null,
-      userId,
-    },
-  });
-}
-
-async function leaveReview(dealerId: number, token: string, rating: number) {
-  return request(app)
-    .post(`/api/v1/dealers/${dealerId}/reviews`)
-    .set('Authorization', `Bearer ${token}`)
-    .send({ rating });
 }
 
 describe('відгуки салону', () => {
