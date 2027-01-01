@@ -2,10 +2,9 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { app } from '../../app.js';
-import { DealerBrand, type Role } from '../../generated/prisma/client.js';
-import { signToken } from '../../lib/jwt.js';
-import { hashPassword } from '../../lib/password.js';
+import { DealerBrand } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma.js';
+import { createUser } from '../../test/helpers.js';
 
 const TEST_SETTLEMENT_CODE = 'UA_TEST_0501';
 
@@ -29,19 +28,6 @@ async function resetAll() {
       hromada: null,
     },
   });
-}
-
-async function createUser(email: string, role: Role = 'USER') {
-  const user = await prisma.user.create({
-    data: {
-      email,
-      name: 'Test',
-      passwordHash: await hashPassword('secret123'),
-      role,
-    },
-  });
-  const token = await signToken({ userId: user.id, role: user.role });
-  return { user, token };
 }
 
 const dealerBody = {
