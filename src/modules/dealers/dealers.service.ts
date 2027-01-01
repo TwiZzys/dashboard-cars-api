@@ -213,8 +213,26 @@ export async function createDealerReview(
   }
 
   try {
-    return await prisma.dealerReview.create({
-      data: { ...input, dealerId, authorId },
+    return await prisma.$transaction(async (tx) => {
+      const review = await tx.dealerReview.create({
+        data: { ...input, dealerId, authorId },
+      });
+
+      const stats = await tx.dealerReview.aggregate({
+        where: { dealerId },
+        _avg: { rating: true },
+        _count: { _all: true },
+      });
+
+      await tx.dealer.update({
+        where: { id: dealerId },
+        data: {
+          avgRating: stats._avg.rating,
+          reviewsCount: stats._count._all,
+        },
+      });
+
+      return review;
     });
   } catch (err) {
     if (

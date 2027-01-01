@@ -58,6 +58,13 @@ async function createDealer(userId: number, status: 'PENDING' | 'VERIFIED') {
   });
 }
 
+async function leaveReview(dealerId: number, token: string, rating: number) {
+  return request(app)
+    .post(`/api/v1/dealers/${dealerId}/reviews`)
+    .set('Authorization', `Bearer ${token}`)
+    .send({ rating });
+}
+
 describe('відгуки салону', () => {
   beforeEach(resetAll);
 
@@ -80,10 +87,7 @@ describe('відгуки салону', () => {
     const owner = await createUser('rev-owner2@test.com');
     const dealer = await createDealer(owner.user.id, 'VERIFIED');
 
-    const res = await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${owner.token}`)
-      .send({ rating: 4 });
+    const res = await leaveReview(dealer.id, owner.token, 4);
 
     expect(res.status).toBe(403);
   });
@@ -93,14 +97,8 @@ describe('відгуки салону', () => {
     const author = await createUser('rev-author3@test.com');
     const dealer = await createDealer(owner.user.id, 'VERIFIED');
 
-    await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${author.token}`)
-      .send({ rating: 3 });
-    const res = await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${author.token}`)
-      .send({ rating: 4 });
+    await leaveReview(dealer.id, author.token, 3);
+    const res = await leaveReview(dealer.id, author.token, 4);
 
     expect(res.status).toBe(409);
   });
@@ -110,14 +108,8 @@ describe('відгуки салону', () => {
     const author = await createUser('rev-author4@test.com');
     const dealer = await createDealer(owner.user.id, 'VERIFIED');
 
-    const low = await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${author.token}`)
-      .send({ rating: 0 });
-    const high = await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${author.token}`)
-      .send({ rating: 6 });
+    const low = await leaveReview(dealer.id, author.token, 0);
+    const high = await leaveReview(dealer.id, author.token, 6);
 
     expect(low.status).toBe(400);
     expect(high.status).toBe(400);
@@ -128,10 +120,7 @@ describe('відгуки салону', () => {
     const author = await createUser('rev-author5@test.com');
     const dealer = await createDealer(owner.user.id, 'PENDING');
 
-    const res = await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${author.token}`)
-      .send({ rating: 5 });
+    const res = await leaveReview(dealer.id, author.token, 5);
 
     expect(res.status).toBe(404);
   });
@@ -142,14 +131,8 @@ describe('відгуки салону', () => {
     const a2 = await createUser('rev-author6b@test.com');
     const dealer = await createDealer(owner.user.id, 'VERIFIED');
 
-    await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${a1.token}`)
-      .send({ rating: 5 });
-    await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${a2.token}`)
-      .send({ rating: 3 });
+    await leaveReview(dealer.id, a1.token, 5);
+    await leaveReview(dealer.id, a2.token, 3);
 
     const res = await request(app).get(`/api/v1/dealers/${dealer.id}/reviews`);
 
@@ -179,14 +162,8 @@ describe('рейтинг у картці салону', () => {
     const a2 = await createUser('rev-author8b@test.com');
     const dealer = await createDealer(owner.user.id, 'VERIFIED');
 
-    await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${a1.token}`)
-      .send({ rating: 5 });
-    await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${a2.token}`)
-      .send({ rating: 3 });
+    await leaveReview(dealer.id, a1.token, 5);
+    await leaveReview(dealer.id, a2.token, 3);
 
     const res = await request(app).get(`/api/v1/dealers/${dealer.id}`);
 
@@ -200,10 +177,7 @@ describe('рейтинг у картці салону', () => {
     const author = await createUser('rev-author9@test.com');
     const dealer = await createDealer(owner.user.id, 'VERIFIED');
 
-    await request(app)
-      .post(`/api/v1/dealers/${dealer.id}/reviews`)
-      .set('Authorization', `Bearer ${author.token}`)
-      .send({ rating: 4 });
+    await leaveReview(dealer.id, author.token, 4);
 
     const res = await request(app).get('/api/v1/dealers');
     const item = res.body.items.find((d: { id: number }) => d.id === dealer.id);
@@ -222,5 +196,22 @@ describe('рейтинг у картці салону', () => {
 
     expect(item.avgRating).toBeNull();
     expect(item.reviewsCount).toBe(0);
+  });
+
+  it('після відгуків поля рейтингу в салоні оновлюються в базі', async () => {
+    const owner = await createUser('rev-owner11@test.com');
+    const a1 = await createUser('rev-author11a@test.com');
+    const a2 = await createUser('rev-author11b@test.com');
+    const dealer = await createDealer(owner.user.id, 'VERIFIED');
+
+    await leaveReview(dealer.id, a1.token, 5);
+    await leaveReview(dealer.id, a2.token, 3);
+
+    const fresh = await prisma.dealer.findUniqueOrThrow({
+      where: { id: dealer.id },
+    });
+
+    expect(fresh.avgRating).toBe(4);
+    expect(fresh.reviewsCount).toBe(2);
   });
 });
