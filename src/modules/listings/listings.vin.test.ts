@@ -2,9 +2,8 @@ import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { app } from '../../app.js';
-import { signToken } from '../../lib/jwt.js';
-import { hashPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
+import { createUser } from '../../test/helpers.js';
 
 const CODE = 'UA_TEST_0401';
 
@@ -31,22 +30,6 @@ beforeEach(async () => {
   await prisma.passwordResetToken.deleteMany();
   await prisma.user.deleteMany();
 });
-
-async function createUser(
-  email: string,
-  role: 'USER' | 'MODERATOR' | 'ADMIN' = 'USER',
-) {
-  const user = await prisma.user.create({
-    data: {
-      email,
-      name: 'Test',
-      passwordHash: await hashPassword('secret123'),
-      role,
-    },
-  });
-  const token = await signToken({ userId: user.id, role: user.role });
-  return { id: user.id, token };
-}
 
 const body = {
   title: 'Toyota Camry 2020',
