@@ -282,8 +282,10 @@ model Dealer {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   dealerReviews   DealerReview[]
+  avgRating       Float?
+  reviewsCount    Int            @default(0)
 
-  @@index([status, settlementCode])
+  @@index([status, reviewsCount, avgRating, settlementCode])
   @@map("dealers")
 }
 
