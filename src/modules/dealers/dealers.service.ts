@@ -139,34 +139,21 @@ export async function listDealers(query: ListDealersQuery) {
     brands: query.brand ? { has: query.brand } : undefined,
   };
 
-  const [dealers, total] = await prisma.$transaction([
+  const [items, total] = await prisma.$transaction([
     prisma.dealer.findMany({
       where,
-      orderBy: [{ name: 'asc' }, { id: 'desc' }],
+      orderBy: [
+        { reviewsCount: 'desc' },
+        { avgRating: { sort: 'desc', nulls: 'last' } },
+        { name: 'asc' },
+        { id: 'desc' },
+      ],
       skip: (query.page - 1) * query.limit,
       take: query.limit,
       include: { settlement: true },
     }),
     prisma.dealer.count({ where }),
   ]);
-
-  const ids = dealers.map((d) => d.id);
-
-  const groups = await prisma.dealerReview.groupBy({
-    by: ['dealerId'],
-    where: { dealerId: { in: ids } },
-    _avg: { rating: true },
-    _count: { _all: true },
-  });
-
-  const items = dealers.map((dealer) => {
-    const group = groups.find((g) => g.dealerId === dealer.id);
-    return {
-      ...dealer,
-      avgRating: group?._avg.rating ?? null,
-      reviewsCount: group?._count._all ?? 0,
-    };
-  });
 
   return {
     items,

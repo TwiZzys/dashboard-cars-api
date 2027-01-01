@@ -45,10 +45,14 @@ async function createUser(email: string, role: Role = 'USER') {
   return { user, token };
 }
 
-async function createDealer(userId: number, status: 'PENDING' | 'VERIFIED') {
+async function createDealer(
+  userId: number,
+  status: 'PENDING' | 'VERIFIED',
+  name = 'Review Dealer',
+) {
   return prisma.dealer.create({
     data: {
-      name: 'Review Dealer',
+      name,
       settlementCode: TEST_SETTLEMENT_CODE,
       brands: ['BMW'],
       status,
@@ -213,5 +217,72 @@ describe('рейтинг у картці салону', () => {
 
     expect(fresh.avgRating).toBe(4);
     expect(fresh.reviewsCount).toBe(2);
+  });
+});
+
+describe('сортування списку салонів за рейтингом', () => {
+  beforeEach(resetAll);
+
+  it('салон з більшою кількістю відгуків вищий, а салон без відгуків в кінці', async () => {
+    const owner1 = await createUser('sort-owner1@test.com');
+    const owner2 = await createUser('sort-owner2@test.com');
+    const owner3 = await createUser('sort-owner3@test.com');
+    const a1 = await createUser('sort-a1@test.com');
+    const a2 = await createUser('sort-a2@test.com');
+    const a3 = await createUser('sort-a3@test.com');
+
+    // "Я" за назвою останній, але має найбільше відгуків
+    const big = await createDealer(owner1.user.id, 'VERIFIED', 'Я Auto');
+    // один відгук на 5: за рейтингом вищий, але відгуків менше
+    const single = await createDealer(owner2.user.id, 'VERIFIED', 'Alpha Auto');
+    // без відгуків
+    const none = await createDealer(owner3.user.id, 'VERIFIED', 'Beta Auto');
+
+    await leaveReview(big.id, a1.token, 5);
+    await leaveReview(big.id, a2.token, 4);
+    await leaveReview(big.id, a3.token, 5);
+    await leaveReview(single.id, a1.token, 5);
+
+    const res = await request(app).get('/api/v1/dealers').query({ limit: 3 });
+    const ids = res.body.items.map((d: { id: number }) => d.id);
+
+    expect(res.status).toBe(200);
+    expect(ids).toEqual([big.id, single.id, none.id]);
+  });
+
+  it('друга сторінка не дублює першу', async () => {
+    const owner1 = await createUser('page-owner1@test.com');
+    const owner2 = await createUser('page-owner2@test.com');
+    const owner3 = await createUser('page-owner3@test.com');
+    const a1 = await createUser('page-a1@test.com');
+
+    const d1 = await createDealer(owner1.user.id, 'VERIFIED', 'Dealer A');
+    const d2 = await createDealer(owner2.user.id, 'VERIFIED', 'Dealer B');
+    const d3 = await createDealer(owner3.user.id, 'VERIFIED', 'Dealer C');
+
+    await leaveReview(d1.id, a1.token, 5);
+    await leaveReview(d2.id, a1.token, 3);
+
+    const page1 = await request(app)
+      .get('/api/v1/dealers')
+      .query({ limit: 1, page: 1 });
+    const page2 = await request(app)
+      .get('/api/v1/dealers')
+      .query({ limit: 1, page: 2 });
+    const page3 = await request(app)
+      .get('/api/v1/dealers')
+      .query({ limit: 1, page: 3 });
+
+    const ids = [
+      page1.body.items[0].id,
+      page2.body.items[0].id,
+      page3.body.items[0].id,
+    ];
+
+    expect(new Set(ids).size).toBe(3);
+    expect(ids).toContain(d1.id);
+    expect(ids).toContain(d2.id);
+    expect(ids).toContain(d3.id);
+    expect(page1.body.items[0].id).toBe(d1.id);
   });
 });
