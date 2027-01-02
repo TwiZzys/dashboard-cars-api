@@ -30,7 +30,7 @@ export async function registerUser(input: RegisterInput) {
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === 'P2002'
     ) {
-      throw new HttpError(409, 'Email already in use');
+      throw new HttpError(409, 'Email already in use', 'EMAIL_TAKEN');
     }
     throw err;
   }
@@ -46,7 +46,11 @@ export async function loginUser(input: LoginInput) {
     : false;
 
   if (!user || !passwordOk) {
-    throw new HttpError(401, 'Invalid email or password');
+    throw new HttpError(
+      401,
+      'Invalid email or password',
+      'INVALID_CREDENTIALS',
+    );
   }
 
   const token = await signToken({ userId: user.id, role: user.role });
@@ -78,7 +82,7 @@ export async function getCurrentUser(userId: number) {
   });
 
   if (!user) {
-    throw new HttpError(401, 'User no longer exists');
+    throw new HttpError(401, 'User no longer exists', 'USER_NOT_FOUND');
   }
 
   return user;

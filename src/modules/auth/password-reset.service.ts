@@ -49,7 +49,7 @@ export async function confirmPasswordReset(input: ResetPasswordInput) {
   });
 
   if (!record || record.usedAt || record.expiresAt < new Date()) {
-    throw new HttpError(400, 'Invalid or expired token');
+    throw new HttpError(400, 'Invalid or expired token', 'RESET_TOKEN_INVALID');
   }
 
   // атомарно позначаємо токен використаним; якщо його вже забрали, count = 0
@@ -59,7 +59,7 @@ export async function confirmPasswordReset(input: ResetPasswordInput) {
   });
 
   if (claimed.count === 0) {
-    throw new HttpError(400, 'Invalid or expired token');
+    throw new HttpError(400, 'Invalid or expired token', 'RESET_TOKEN_INVALID');
   }
 
   const passwordHash = await hashPassword(input.password);

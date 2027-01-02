@@ -12,7 +12,7 @@ export async function getDealerForReview(id: number) {
   const dealer = await prisma.dealer.findUnique({ where: { id } });
 
   if (dealer?.status !== 'VERIFIED') {
-    throw new HttpError(404, 'Dealer not found');
+    throw new HttpError(404, 'Dealer not found', 'DEALER_NOT_FOUND');
   }
 
   return dealer;
@@ -24,7 +24,7 @@ export async function createDealer(userId: number, input: CreateDealerInput) {
   });
 
   if (existing) {
-    throw new HttpError(409, 'Dealer already exists');
+    throw new HttpError(409, 'Dealer already exists', 'DEALER_ALREADY_EXISTS');
   }
 
   return prisma.dealer.create({
@@ -40,11 +40,15 @@ export async function updateDealer(
   const dealer = await prisma.dealer.findUnique({ where: { id } });
 
   if (!dealer) {
-    throw new HttpError(404, 'Dealer not found');
+    throw new HttpError(404, 'Dealer not found', 'DEALER_NOT_FOUND');
   }
 
   if (dealer.userId !== actor.userId && actor.role !== 'ADMIN') {
-    throw new HttpError(403, 'You can only modify your own dealer');
+    throw new HttpError(
+      403,
+      'You can only modify your own dealer',
+      'DEALER_NOT_OWNER',
+    );
   }
 
   const isVerified = dealer.status === 'VERIFIED';
@@ -65,15 +69,23 @@ export async function submitDealer(
   const dealer = await prisma.dealer.findUnique({ where: { id } });
 
   if (!dealer) {
-    throw new HttpError(404, 'Dealer not found');
+    throw new HttpError(404, 'Dealer not found', 'DEALER_NOT_FOUND');
   }
 
   if (dealer.userId !== actor.userId && actor.role !== 'ADMIN') {
-    throw new HttpError(403, 'You can only modify your own dealer');
+    throw new HttpError(
+      403,
+      'You can only modify your own dealer',
+      'DEALER_NOT_OWNER',
+    );
   }
 
   if (dealer.status === 'VERIFIED') {
-    throw new HttpError(409, 'Verified dealer cannot be submitted again');
+    throw new HttpError(
+      409,
+      'Verified dealer cannot be submitted again',
+      'DEALER_ALREADY_VERIFIED',
+    );
   }
 
   if (dealer.status === 'REJECTED') {
@@ -93,13 +105,13 @@ export async function setDealerStatus(
   reason: string | undefined,
 ) {
   if (actor.role !== 'ADMIN') {
-    throw new HttpError(403, 'Admins only');
+    throw new HttpError(403, 'Admins only', 'ADMIN_ONLY');
   }
 
   const dealer = await prisma.dealer.findUnique({ where: { id } });
 
   if (!dealer) {
-    throw new HttpError(404, 'Dealer not found');
+    throw new HttpError(404, 'Dealer not found', 'DEALER_NOT_FOUND');
   }
 
   if (status === 'VERIFIED') {
@@ -186,7 +198,7 @@ export async function getDealerById(
     (dealer?.userId === viewer.userId || viewer.role === 'ADMIN');
 
   if (!dealer || (dealer.status !== 'VERIFIED' && !isOwnerOrAdmin)) {
-    throw new HttpError(404, 'Dealer not found');
+    throw new HttpError(404, 'Dealer not found', 'DEALER_NOT_FOUND');
   }
 
   return dealer;
@@ -200,7 +212,11 @@ export async function createDealerReview(
   const dealer = await getDealerForReview(dealerId);
 
   if (dealer.userId === authorId) {
-    throw new HttpError(403, 'You cannot review your own dealer');
+    throw new HttpError(
+      403,
+      'You cannot review your own dealer',
+      'CANNOT_REVIEW_OWN_DEALER',
+    );
   }
 
   try {
@@ -230,7 +246,11 @@ export async function createDealerReview(
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === 'P2002'
     ) {
-      throw new HttpError(409, 'You have already reviewed this dealer');
+      throw new HttpError(
+        409,
+        'You have already reviewed this dealer',
+        'ALREADY_REVIEWED',
+      );
     }
     throw err;
   }

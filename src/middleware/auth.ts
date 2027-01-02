@@ -12,7 +12,7 @@ export async function requireAuth(
   const header = req.headers.authorization;
 
   if (!header?.startsWith('Bearer ')) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const payload = await verifyToken(header.slice('Bearer '.length)).catch(
@@ -20,7 +20,7 @@ export async function requireAuth(
   );
 
   if (!payload) {
-    throw new HttpError(401, 'Invalid or expired token');
+    throw new HttpError(401, 'Invalid or expired token', 'TOKEN_INVALID');
   }
 
   const user = await prisma.user.findUnique({
@@ -29,7 +29,7 @@ export async function requireAuth(
   });
 
   if (!user) {
-    throw new HttpError(401, 'User no longer exists');
+    throw new HttpError(401, 'User no longer exists', 'USER_NOT_FOUND');
   }
 
   // токен, виданий до зміни пароля (або в ту ж секунду), відхиляємо
@@ -37,7 +37,11 @@ export async function requireAuth(
     user.passwordChangedAt &&
     payload.issuedAt <= Math.floor(user.passwordChangedAt.getTime() / 1000)
   ) {
-    throw new HttpError(401, 'Token revoked, please log in again');
+    throw new HttpError(
+      401,
+      'Token revoked, please log in again',
+      'TOKEN_REVOKED',
+    );
   }
 
   // роль беремо з бази, а не з токена: зміна ролі діє одразу

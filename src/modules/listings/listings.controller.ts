@@ -31,7 +31,7 @@ import {
 
 export async function create(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const listing = await createListing(
@@ -55,10 +55,10 @@ export async function list(req: Request, res: Response) {
 
 export async function moderationQueue(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
   if (req.user.role !== 'MODERATOR' && req.user.role !== 'ADMIN') {
-    throw new HttpError(403, 'Moderators only');
+    throw new HttpError(403, 'Moderators only', 'MODERATOR_ONLY');
   }
 
   const { page, limit } = pageQuerySchema.parse(req.query);
@@ -68,7 +68,7 @@ export async function moderationQueue(req: Request, res: Response) {
 
 export async function moderate(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = listingParamsSchema.parse(req.params);
@@ -79,7 +79,7 @@ export async function moderate(req: Request, res: Response) {
 
 export async function update(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = listingParamsSchema.parse(req.params);
@@ -93,7 +93,7 @@ export async function update(req: Request, res: Response) {
 
 export async function remove(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = listingParamsSchema.parse(req.params);
@@ -103,7 +103,7 @@ export async function remove(req: Request, res: Response) {
 
 export async function addImages(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = listingParamsSchema.parse(req.params);
@@ -111,7 +111,7 @@ export async function addImages(req: Request, res: Response) {
   // multer віддає масив, якщо файли прийшли через .array()
   const files = req.files;
   if (!Array.isArray(files) || files.length === 0) {
-    throw new HttpError(400, 'No images provided');
+    throw new HttpError(400, 'No images provided', 'NO_IMAGES');
   }
 
   const images = await addListingImages(id, req.user, files);
@@ -120,7 +120,7 @@ export async function addImages(req: Request, res: Response) {
 
 export async function setCover(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id, imageId } = listingImageParamsSchema.parse(req.params);
@@ -130,7 +130,7 @@ export async function setCover(req: Request, res: Response) {
 
 export async function removeImage(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id, imageId } = listingImageParamsSchema.parse(req.params);
@@ -140,7 +140,7 @@ export async function removeImage(req: Request, res: Response) {
 
 export async function report(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = listingParamsSchema.parse(req.params);
@@ -157,7 +157,7 @@ export async function view(req: Request, res: Response) {
   const viewerKey = getViewer(req);
 
   if (!viewerKey) {
-    throw new HttpError(400, 'Viewer identity required');
+    throw new HttpError(400, 'Viewer identity required', 'VIEWER_REQUIRED');
   }
 
   const result = await registerView(id, viewerKey);
@@ -166,7 +166,7 @@ export async function view(req: Request, res: Response) {
 
 export async function setVin(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = listingParamsSchema.parse(req.params);

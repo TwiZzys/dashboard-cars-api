@@ -16,11 +16,15 @@ export async function reportListing(
   });
 
   if (listing?.status !== 'ACTIVE') {
-    throw new HttpError(404, 'Listing not found');
+    throw new HttpError(404, 'Listing not found', 'LISTING_NOT_FOUND');
   }
 
   if (listing.userId === userId) {
-    throw new HttpError(400, 'You cannot report your own listing');
+    throw new HttpError(
+      400,
+      'You cannot report your own listing',
+      'CANNOT_REPORT_OWN_LISTING',
+    );
   }
 
   try {
@@ -32,7 +36,11 @@ export async function reportListing(
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === 'P2002'
     ) {
-      throw new HttpError(409, 'You have already reported this listing');
+      throw new HttpError(
+        409,
+        'You have already reported this listing',
+        'LISTING_ALREADY_REPORTED',
+      );
     }
     throw err;
   }

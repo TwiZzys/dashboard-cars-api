@@ -77,7 +77,7 @@ export async function getListingById(
   const canSeeHidden = viewer !== undefined && isModerator(viewer.role);
 
   if (!listing || (listing.status === 'HIDDEN' && !canSeeHidden)) {
-    throw new HttpError(404, 'Listing not found');
+    throw new HttpError(404, 'Listing not found', 'LISTING_NOT_FOUND');
   }
 
   const { listingImages, ...rest } = listing;
@@ -159,11 +159,15 @@ export async function assertCanModify(id: number, actor: Actor) {
   const listing = await prisma.listing.findUnique({ where: { id } });
 
   if (!listing) {
-    throw new HttpError(404, 'Listing not found');
+    throw new HttpError(404, 'Listing not found', 'LISTING_NOT_FOUND');
   }
 
   if (listing.userId !== actor.userId && actor.role !== 'ADMIN') {
-    throw new HttpError(403, 'You can only modify your own listings');
+    throw new HttpError(
+      403,
+      'You can only modify your own listings',
+      'LISTING_NOT_OWNER',
+    );
   }
 
   return listing;
@@ -181,13 +185,18 @@ export async function updateListing(
     throw new HttpError(
       403,
       'Hidden listing can only be changed by moderation',
+      'LISTING_HIDDEN',
     );
   }
 
   // автор не може ні показати, ні приховати оголошення: статус HIDDEN
   // належить модерації
   if (!isModerator(actor.role) && input.status === 'HIDDEN') {
-    throw new HttpError(403, 'Only moderators can hide a listing');
+    throw new HttpError(
+      403,
+      'Only moderators can hide a listing',
+      'MODERATOR_ONLY',
+    );
   }
 
   return prisma.listing.update({
@@ -202,12 +211,12 @@ export async function moderateListing(
   actor: Actor,
 ) {
   if (!isModerator(actor.role)) {
-    throw new HttpError(403, 'Moderators only');
+    throw new HttpError(403, 'Moderators only', 'MODERATOR_ONLY');
   }
 
   const listing = await prisma.listing.findUnique({ where: { id } });
   if (!listing) {
-    throw new HttpError(404, 'Listing not found');
+    throw new HttpError(404, 'Listing not found', 'LISTING_NOT_FOUND');
   }
 
   return prisma.listing.update({
@@ -255,6 +264,7 @@ export async function addListingImages(
     throw new HttpError(
       400,
       `A listing can have at most ${MAX_IMAGES_PER_LISTING} images`,
+      'LISTING_LIMIT_REACHED',
     );
   }
 
@@ -264,6 +274,7 @@ export async function addListingImages(
       throw new HttpError(
         400,
         'Only JPEG, PNG, WebP and AVIF images are allowed',
+        'IMAGE_TYPE_INVALID',
       );
     }
   }
@@ -322,7 +333,7 @@ export async function setCoverImage(
     where: { id: imageId, listingId },
   });
   if (!target) {
-    throw new HttpError(404, 'Image not found');
+    throw new HttpError(404, 'Image not found', 'IMAGE_NOT_FOUND');
   }
 
   const cover = await prisma.listingImage.findFirst({
@@ -358,7 +369,7 @@ export async function deleteListingImage(
     where: { id: imageId, listingId },
   });
   if (!target) {
-    throw new HttpError(404, 'Image not found');
+    throw new HttpError(404, 'Image not found', 'IMAGE_NOT_FOUND');
   }
 
   // 1. видаляємо рядок
@@ -399,7 +410,7 @@ export async function registerView(listingId: number, viewerKey: string) {
   });
 
   if (target?.status !== 'ACTIVE') {
-    throw new HttpError(404, 'Listing not found');
+    throw new HttpError(404, 'Listing not found', 'LISTING_NOT_FOUND');
   }
 
   // Автор не накручує власне оголошення
@@ -441,12 +452,12 @@ export async function setVinStatus(
   actor: Actor,
 ) {
   if (actor.role !== 'ADMIN') {
-    throw new HttpError(403, 'Admins only');
+    throw new HttpError(403, 'Admins only', 'ADMIN_ONLY');
   }
 
   const vinCheck = await prisma.vinCheck.findUnique({ where: { listingId } });
   if (!vinCheck) {
-    throw new HttpError(404, 'VIN not found for this listing');
+    throw new HttpError(404, 'VIN not found for this listing', 'VIN_NOT_FOUND');
   }
 
   return prisma.vinCheck.update({

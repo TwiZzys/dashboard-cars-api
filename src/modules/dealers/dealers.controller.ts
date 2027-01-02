@@ -23,7 +23,7 @@ import {
 
 export async function create(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const dealer = await createDealer(
@@ -47,7 +47,7 @@ export async function list(req: Request, res: Response) {
 
 export async function update(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = dealerParamsSchema.parse(req.params);
@@ -61,7 +61,7 @@ export async function update(req: Request, res: Response) {
 
 export async function setStatus(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = dealerParamsSchema.parse(req.params);
@@ -72,7 +72,7 @@ export async function setStatus(req: Request, res: Response) {
 
 export async function submit(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = dealerParamsSchema.parse(req.params);
@@ -82,7 +82,7 @@ export async function submit(req: Request, res: Response) {
 
 export async function createReview(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = dealerParamsSchema.parse(req.params);

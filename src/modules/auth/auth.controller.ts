@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 
+import { HttpError } from '../../lib/http-error.js';
 import type { LoginInput, RegisterInput } from './auth.schemas.js';
 import { getCurrentUser, loginUser, registerUser } from './auth.service.js';
 
@@ -13,11 +14,9 @@ export async function login(req: Request, res: Response) {
   res.json(result);
 }
 
-import { HttpError } from '../../lib/http-error.js';
-
 export async function me(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const user = await getCurrentUser(req.user.userId);

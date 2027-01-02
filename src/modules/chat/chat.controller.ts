@@ -20,7 +20,7 @@ import {
 
 export async function createConversation(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = listingParamsSchema.parse(req.params);
@@ -30,7 +30,7 @@ export async function createConversation(req: Request, res: Response) {
 
 export async function getConversations(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const query = listChatQuerySchema.parse(req.query);
@@ -40,7 +40,7 @@ export async function getConversations(req: Request, res: Response) {
 
 export async function getMessages(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = chatParamsSchema.parse(req.params);
@@ -51,7 +51,7 @@ export async function getMessages(req: Request, res: Response) {
 
 export async function postMessage(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = chatParamsSchema.parse(req.params);
@@ -62,7 +62,7 @@ export async function postMessage(req: Request, res: Response) {
 
 export async function readMessages(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = chatParamsSchema.parse(req.params);
@@ -72,7 +72,7 @@ export async function readMessages(req: Request, res: Response) {
 
 export async function reportChatMessage(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const { id } = chatParamsSchema.parse(req.params);
@@ -83,7 +83,7 @@ export async function reportChatMessage(req: Request, res: Response) {
 
 export async function getUnreadCount(req: Request, res: Response) {
   if (!req.user) {
-    throw new HttpError(401, 'Authentication required');
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
   }
 
   const count = await countUnreadMessages(req.user.userId);

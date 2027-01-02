@@ -10,14 +10,22 @@ export async function getConversationForMember(id: number, userId: number) {
   });
 
   if (!conversation) {
-    throw new HttpError(404, 'Conversation not found');
+    throw new HttpError(
+      404,
+      'Conversation not found',
+      'CONVERSATION_NOT_FOUND',
+    );
   }
 
   const isMember =
     conversation.buyerId === userId || conversation.listing.userId === userId;
 
   if (!isMember) {
-    throw new HttpError(404, 'Conversation not found');
+    throw new HttpError(
+      404,
+      'Conversation not found',
+      'CONVERSATION_NOT_FOUND',
+    );
   }
 
   return conversation;
@@ -32,11 +40,15 @@ export async function getOrCreateConversation(
   });
 
   if (listing?.status !== 'ACTIVE') {
-    throw new HttpError(404, 'Listing not found');
+    throw new HttpError(404, 'Listing not found', 'LISTING_NOT_FOUND');
   }
 
   if (listing.userId === buyerId) {
-    throw new HttpError(400, 'You cannot message yourself');
+    throw new HttpError(
+      400,
+      'You cannot message yourself',
+      'CANNOT_MESSAGE_SELF',
+    );
   }
 
   const existing = await prisma.conversation.findUnique({
@@ -162,13 +174,17 @@ export async function reportMessage(
   });
 
   if (!message) {
-    throw new HttpError(404, 'Message not found');
+    throw new HttpError(404, 'Message not found', 'MESSAGE_NOT_FOUND');
   }
 
   await getConversationForMember(message.conversationId, userId);
 
   if (message.senderId === userId) {
-    throw new HttpError(400, 'You cannot report your own message');
+    throw new HttpError(
+      400,
+      'You cannot report your own message',
+      'CANNOT_REPORT_OWN_MESSAGE',
+    );
   }
 
   try {
@@ -180,7 +196,11 @@ export async function reportMessage(
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === 'P2002'
     ) {
-      throw new HttpError(409, 'You have already reported this message');
+      throw new HttpError(
+        409,
+        'You have already reported this message',
+        'MESSAGE_ALREADY_REPORTED',
+      );
     }
     throw err;
   }
