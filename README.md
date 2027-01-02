@@ -91,6 +91,8 @@ yarn test
 
 `vitest.global-setup.ts` перед стартом перевіряє, що клієнт підключений саме до `cars_test`, і інакше зупиняє запуск. Ліміти запитів у тестах вимкнені, окремий тест вмикає їх через `RATE_LIMIT_TEST=on`.
 
+Спільні хелпери для тестів (`createUser`, `createSettlement`, `createDealer`, `leaveReview`) лежать у `src/test/helpers.ts`. Тести про коди помилок: `src/app.errors.test.ts`.
+
 ## База даних
 
 PostgreSQL та інші сервіси працюють у Docker-контейнерах, налаштування в `docker-compose.yml`.
@@ -234,6 +236,14 @@ VIN необов'язковий. Якщо переданий, зберігаєт
 Список діалогів сортується за останньою активністю, історія повідомлень від нових до старих, пагінація через `page` і `limit`.
 
 Реалізація: `src/modules/chat/` (`chat.schemas.ts`, `chat.service.ts`, `chat.controller.ts`, `chat.routes.ts`), тести `src/modules/chat/chat.test.ts`, ліміт `messageLimiter` у `src/middleware/rate-limit.ts`.
+
+## Коди помилок
+
+Кожна помилка має вигляд `{ "message": "...", "code": "..." }`. Фронт орієнтується на `code`, а `message` лишається для налагодження. Повний перелік кодів зі статусами і причинами: `docs/error-codes.md`.
+
+Помилки валідації (`400`) мають код `VALIDATION_FAILED` і додатково поле `errors` з повідомленнями по полях.
+
+Реалізація: `src/lib/http-error.ts` (третій аргумент `code`), `src/middleware/error-handler.ts` (формування відповіді). Тести кодів: `src/app.errors.test.ts`.
 
 ## Міграції та Prisma Client
 
@@ -461,13 +471,15 @@ curl -X POST localhost:3000/api/v1/auth/login \
 
 Кожне оголошення в `items` має поле `cover`: три адреси обкладинки (`avif`, `webp`, `fallback`) або `null`, якщо фото ще немає.
 
-Помилки повертаються у форматі `{ "message": "..." }`, а помилки валідації додатково містять `errors` з повідомленнями по полях.
+Помилки повертаються у форматі `{ "message": "...", "code": "..." }`, а помилки валідації додатково містять `errors` з повідомленнями по полях.
 
 ## Структура
 
 ```
 .
 ├── data/                        # довідник settlements.csv (не в git)
+├── docs/
+│   └── error-codes.md           # коди помилок для фронтенду
 ├── prisma/
 │   ├── migrations/              # історія змін бази (SQL)
 │   └── schema.prisma            # моделі даних
@@ -478,7 +490,7 @@ curl -X POST localhost:3000/api/v1/auth/login \
 │   │   └── env.ts               # валідація змінних оточення (Zod)
 │   ├── generated/               # згенерований Prisma Client (не в git)
 │   ├── lib/
-│   │   ├── http-error.ts        # помилка з HTTP-статусом
+│   │   ├── http-error.ts        # помилка з HTTP-статусом і кодом
 │   │   ├── image.ts             # перевірка типу і створення варіантів фото (sharp)
 │   │   ├── jwt.ts               # видача й перевірка токенів
 │   │   ├── mailer.ts            # відправка листів (nodemailer)
@@ -492,7 +504,7 @@ curl -X POST localhost:3000/api/v1/auth/login \
 │   │   └── vin.ts               # нормалізація і перевірка формату VIN
 │   ├── middleware/
 │   │   ├── auth.ts              # перевірка токена і відкликання після зміни пароля
-│   │   ├── error-handler.ts     # єдиний обробник помилок
+│   │   ├── error-handler.ts     # єдиний обробник помилок (message + code)
 │   │   ├── rate-limit.ts        # обмеження запитів (express-rate-limit)
 │   │   ├── upload.ts            # приймання файлів (multer)
 │   │   └── validate.ts          # валідація тіла запиту через Zod
@@ -502,8 +514,11 @@ curl -X POST localhost:3000/api/v1/auth/login \
 │   │   ├── dealers/             # салони, верифікація, пошук і сортування, відгуки і рейтинг
 │   │   ├── listings/            # оголошення, модерація, фото, скарги, фільтри, перегляди, VIN
 │   │   └── settlements/         # довідник населених пунктів: пошук і області
+│   ├── test/
+│   │   └── helpers.ts           # спільні хелпери для тестів
 │   ├── types/
 │   │   └── express.d.ts         # розширення типу Request
+│   ├── app.errors.test.ts       # тести кодів помилок у всьому API
 │   ├── app.test.ts              # базові тести ендпоінтів
 │   ├── app.ts                   # налаштування Express
 │   └── server.ts                # запуск сервера
