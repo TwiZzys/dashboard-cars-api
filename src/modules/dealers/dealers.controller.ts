@@ -14,6 +14,7 @@ import {
   createDealer,
   createDealerReview,
   getDealerById,
+  getMyDealer,
   listDealerReviews,
   listDealers,
   setDealerStatus,
@@ -95,4 +96,13 @@ export async function listReviews(req: Request, res: Response) {
   const { page, limit } = pageQuerySchema.parse(req.query);
   const result = await listDealerReviews(id, { page, limit });
   res.json(result);
+}
+
+export async function getMine(req: Request, res: Response) {
+  if (!req.user) {
+    throw new HttpError(401, 'Authentication required', 'AUTH_REQUIRED');
+  }
+
+  const dealer = await getMyDealer(req.user.userId);
+  res.json({ dealer });
 }

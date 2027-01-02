@@ -288,3 +288,16 @@ export async function listDealerReviews(
     },
   };
 }
+
+export async function getMyDealer(userId: number) {
+  const dealer = await prisma.dealer.findUnique({
+    where: { userId },
+    include: { settlement: true },
+  });
+
+  if (!dealer) {
+    throw new HttpError(404, 'Dealer not found', 'DEALER_NOT_FOUND');
+  }
+
+  return dealer;
+}

@@ -5,6 +5,7 @@ import { validateBody } from '../../middleware/validate.js';
 import {
   create,
   createReview,
+  getMine,
   getOne,
   list,
   listReviews,
@@ -22,6 +23,7 @@ import {
 export const dealersRouter = Router();
 
 dealersRouter.get('/', list);
+dealersRouter.get('/me', requireAuth, getMine);
 dealersRouter.get('/:id', optionalAuth, getOne);
 dealersRouter.post('/', requireAuth, validateBody(createDealerSchema), create);
 dealersRouter.patch(

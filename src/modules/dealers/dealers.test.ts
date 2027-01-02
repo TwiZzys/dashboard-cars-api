@@ -270,3 +270,54 @@ describe('видимість і фільтри', () => {
     expect(otherBrand.body.items.length).toBe(0);
   });
 });
+
+describe('профіль поточного салону (/me)', () => {
+  beforeEach(resetAll);
+
+  it('з токеном повертає салон користувача (200)', async () => {
+    const owner = await createUser('me-owner1@test.com');
+    const dealer = await prisma.dealer.create({
+      data: { ...dealerBody, userId: owner.user.id },
+    });
+
+    const res = await request(app)
+      .get('/api/v1/dealers/me')
+      .set('Authorization', `Bearer ${owner.token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.dealer.id).toBe(dealer.id);
+    expect(res.body.dealer.settlement.code).toBe(TEST_SETTLEMENT_CODE);
+  });
+
+  it('користувач без салону дає 404 DEALER_NOT_FOUND', async () => {
+    const user = await createUser('me-owner2@test.com');
+
+    const res = await request(app)
+      .get('/api/v1/dealers/me')
+      .set('Authorization', `Bearer ${user.token}`);
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('DEALER_NOT_FOUND');
+  });
+
+  it('без токена дає 401 AUTH_REQUIRED', async () => {
+    const res = await request(app).get('/api/v1/dealers/me');
+
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe('AUTH_REQUIRED');
+  });
+
+  it('непідтверджений салон теж віддається власнику', async () => {
+    const owner = await createUser('me-owner3@test.com');
+    await prisma.dealer.create({
+      data: { ...dealerBody, userId: owner.user.id, status: 'PENDING' },
+    });
+
+    const res = await request(app)
+      .get('/api/v1/dealers/me')
+      .set('Authorization', `Bearer ${owner.token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.dealer.status).toBe('PENDING');
+  });
+});
